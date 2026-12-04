@@ -68,6 +68,7 @@ find "$OUT/sdk" -type d -exec chmod 755 {} + && find "$OUT/sdk" -type f -exec ch
 tar -xf "$S/$ZIG.tar.xz" -C "$P" && mv "$P/$ZIG" "$OUT/zig"
 [ "$("$OUT/zig/zig" version)" = "$ZIGV" ] || { echo "zig/ is not $ZIGV (RONDO_ZIG_VERSION in programs.h)"; exit 1; }
 install -m 644 docs/PLAYER_README.txt "$OUT/README.txt"
+install -m 644 LICENSE "$OUT/LICENSE.txt"
 strip "$OUT/rondo_setup" "$OUT/RondoRecomp Setup"
 
 {
