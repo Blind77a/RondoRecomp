@@ -430,4 +430,5 @@ Status
 ------
 Work in progress. Music, sound effects and voices all play.
 
+RondoRecomp is under the MIT License: see LICENSE.txt.
 Third-party software: see THIRD_PARTY.txt.

@@ -19,8 +19,8 @@ This is the same model as LASRecomp: tools are shipped, the game-specific code i
 
 | Item | Purpose | License |
 |---|---|---|
-| `RondoRecomp Setup.exe` | import, check, extract, recompile, build | ours |
-| `sdk/` | prebuilt runtime static library + headers (CPU fallback, video, audio, System Card replacement, frontend) | ours |
+| `RondoRecomp Setup.exe` | import, check, extract, recompile, build | MIT (`LICENSE.txt`) |
+| `sdk/` | prebuilt runtime static library + headers (CPU fallback, video, audio, System Card replacement, frontend) | MIT (`LICENSE.txt`) |
 | `SDL3.dll` (+ deps) | window, input, audio | zlib |
 | `zig/` | C compiler and linker used during setup (`zig cc`), Zig 0.17.0, trimmed | MIT; LLVM/Clang/LLD: Apache 2.0 with LLVM exceptions |
 
@@ -76,7 +76,7 @@ Release folder (412 MB unpacked, 103 MB zipped; Zig is most of it):
 | `rondo_setup.exe` | the same steps from the command line (`--rebuild` too) |
 | `sdk/` | runtime and frontend sources, SDL3 headers and import library, DLLs for rondo.exe |
 | `zig/` | C compiler used by Setup |
-| `README.txt`, `THIRD_PARTY.txt` | player instructions, third-party licenses |
+| `README.txt`, `LICENSE.txt`, `THIRD_PARTY.txt` | player instructions, RondoRecomp's license (MIT), third-party licenses |
 
 `tools/package_release.sh` also writes the update package (the same without `zig/`), see
 Updates below.

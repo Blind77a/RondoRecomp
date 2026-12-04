@@ -72,6 +72,7 @@ find "$C/Resources/sdk" -type d -exec chmod 755 {} + && find "$C/Resources/sdk" 
 tar -xf "$S/$ZIG.tar.xz" -C "$P" && mv "$P/$ZIG" "$C/Resources/zig"
 [ "$("$C/Resources/zig/zig" version)" = "$ZIGV" ] || { echo "zig/ is not $ZIGV (RONDO_ZIG_VERSION in programs.h)"; exit 1; }
 install -m 644 docs/PLAYER_README.txt "$C/Resources/README.txt"
+install -m 644 LICENSE "$C/Resources/LICENSE.txt"
 printf 'APPL????' > "$C/PkgInfo"
 
 # the icon: tools/linux/rondorecomp.png (drawn from shapes, tools/linux/make_icon.py)

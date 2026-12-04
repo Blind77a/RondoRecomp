@@ -174,3 +174,11 @@ non-Steam game. See [docs/PLAYER_README.txt](docs/PLAYER_README.txt) and
 - `tools/frontend/` windowed frontend (SDL3)
 - `docs/` notes
 - `work/` local output and test data (ignored)
+
+## License
+
+RondoRecomp's own code is under the [MIT License](LICENSE), so it can be ported to other
+platforms, forked and reused, as long as the copyright notice comes along. The license
+covers none of the game: players supply their own copy, and nothing from it is in this
+repository or the releases. The third-party code and fonts included keep their own licenses
+(`third_party/`, `tools/fonts/`, and `THIRD_PARTY.txt` in each release).

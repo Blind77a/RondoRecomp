@@ -23,6 +23,7 @@ cp -r "$B/sdk" "$OUT/sdk"
 cp -r build/zig "$OUT/zig"
 [ "$("$OUT/zig/zig.exe" version)" = "$ZIGV" ] || { echo "zig/ is not $ZIGV (RONDO_ZIG_VERSION in programs.h)"; exit 1; }
 cp docs/PLAYER_README.txt "$OUT/README.txt"
+cp LICENSE "$OUT/LICENSE.txt"
 
 {
     echo "Third-party software included with RondoRecomp"
