@@ -12,6 +12,7 @@
 #include "pce/state.h"
 #include "../frontend/game.h"
 #include "../frontend/moves.h"
+#include "../frontend/music.h"
 #include "../frontend/pausemenu.h"
 #include "../frontend/torchglow.h"
 #include "../frontend/prompt.h"
@@ -239,6 +240,13 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--profile")) prof = calloc(1u << 24, sizeof *prof);
         else if (!strcmp(argv[i], "--bios-reset") && i + 1 < argc) bios_reset = argv[++i];
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
+        else if (!strcmp(argv[i], "--music") && i + 1 < argc) {   /* custom music from this folder (music.h) */
+            char dir[1100];
+            const char *d = argv[++i];
+            size_t l = strlen(d);
+            snprintf(dir, sizeof dir, "%s%s", d, l && (d[l - 1] == '/' || d[l - 1] == '\\') ? "" : "/");
+            music_init(dir);
+        }
         else if (!strcmp(argv[i], "--extra-cpu") && i + 1 < argc) pce_set_extra_cpu(atoi(argv[++i]));   /* Reduce slowdown: lines of extra CPU time */
         else if (!strcmp(argv[i], "--record-seeds") && i + 1 < argc) seeds_path = argv[++i];
         else if (!strcmp(argv[i], "--misses") && i + 1 < argc) misses_path = argv[++i];

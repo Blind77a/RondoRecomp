@@ -119,6 +119,18 @@ CD audio: CD_PLAY/CD_SEARCH positions are BCD MSF (`$40`), LBA (`$00`) or track 
 the low bits of the end-type byte select repeat (1) or play once. `pce_audio_render()` streams the
 WAV/BIN audio tracks at 44.1 kHz with fades.
 
+Custom music (`tools/frontend/music.c`, Gameplay > Custom music): `pce_set_cdda_source` lets the
+host supply a play's samples (track, the play's start and end, repeat, the offset asked for);
+the machine's own play (position, end, repeats, fades) runs as ever, so game timing, save
+states and RetroAchievements are unchanged. Rondo always plays whole tracks (CD_PLAY from a
+track's start to its end, mode 1 repeat or 2 once), so a file replaces a track. The source
+follows the play: the offset going on, or back to the start at the end of a repeating play,
+continues the file (which loops by its own loop points); anything else (a new CD_PLAY, a state
+loaded, rewind) seeks it to the same time into the play. Decoders: stb_vorbis, dr_mp3 (with a
+seek table: a 5-minute 320 kbps file opens in about 6 ms), dr_flac, dr_wav; resampled to
+44.1 kHz by a 32-tap Kaiser-windowed sinc (256 phases, interpolated; cutoff 95% of the lower
+Nyquist). `rondo_headless --music DIR` plays them in a `--wav` recording.
+
 ## Save states and rewind (`runtime/pce/state.c`)
 
 - A snapshot is the whole emulated machine (`Pce`) with host-side fields zeroed: disc handles,

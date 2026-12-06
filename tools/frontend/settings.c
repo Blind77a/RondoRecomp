@@ -18,6 +18,7 @@ void settings_default(Settings *s)
     s->skip = SKIP_START;
     s->rewind = true;
     s->volume = 10;
+    s->custom_music = true;
     s->slot = 1;
     s->start_screen = true;
     s->run = true;
@@ -78,6 +79,7 @@ void settings_load(Settings *s, const char *path)
         else if (!strcmp(key, "skip_cinematics")) s->skip = clampi(n, 0, SKIP_COUNT - 1);
         else if (!strcmp(key, "rewind")) s->rewind = n != 0;
         else if (!strcmp(key, "volume")) s->volume = clampi(n, 0, 10);
+        else if (!strcmp(key, "custom_music")) s->custom_music = n != 0;
         else if (!strcmp(key, "slot")) s->slot = clampi(n, 1, 9);
         else if (!strcmp(key, "cheat_health")) s->cheat_health = n != 0;
         else if (!strcmp(key, "cheat_hearts")) s->cheat_hearts = n != 0;
@@ -120,14 +122,14 @@ bool settings_save(const Settings *s, const char *path)
             "fullscreen = %d\nvsync = %d\nwidescreen_16_9 = %d\nwidescreen_edges = %d\nwidescreen_menus = %d\nwidescreen_room_sides = %d\nwidescreen_open_arenas = %d\nwidescreen_near_spawns = %d\nwidescreen_title_art = %d\naspect = %d\nscaling = %d\nfilter = %d\n"
             "screen_effect = %d\neffect_strength = %d\nsides = %d\n"
             "torch_glow = %d\ncandle_glow = %d\nalcove_glow = %d\nmoon_glow = %d\nshield_shine = %d\nsail_sway = %d\nnight_sky = %d\n"
-            "skip_cinematics = %d\nrewind = %d\nvolume = %d\nslot = %d\nstart_screen = %d\n"
+            "skip_cinematics = %d\nrewind = %d\nvolume = %d\ncustom_music = %d\nslot = %d\nstart_screen = %d\n"
             "eight_way = %d\nlimp_whip = %d\nreduce_slowdown = %d\nsticky_stairs = %d\nrun = %d\ndiscord_status = %d\n"
             "cheat_health = %d\ncheat_hearts = %d\ncheat_lives = %d\n"
             "maria_unlocked = %d\nplay_maria = %d\n"
             "language = %d\ndisc_ja = %s\ndisc_en = %s\n",
             s->fullscreen, s->vsync, s->widescreen, s->wide_edges, s->wide_menus, s->room_sides, s->open_arenas, s->near_spawns, s->title_art, s->aspect, s->scaling, s->filter, s->effect, s->effect_strength, s->sides,
             s->torch_glow, s->candle_glow, s->alcove_glow, s->moon_glow, s->shield_shine, s->sail_sway, s->night_sky,
-            s->skip, s->rewind, s->volume, s->slot, s->start_screen,
+            s->skip, s->rewind, s->volume, s->custom_music, s->slot, s->start_screen,
             s->eight_way, s->limp_whip, s->reduce_slowdown, s->sticky_stairs, s->run, s->discord,
             s->cheat_health, s->cheat_hearts, s->cheat_lives,
             s->maria_unlocked, s->play_maria,

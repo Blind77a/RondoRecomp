@@ -98,6 +98,16 @@ void pce_set_extra_cpu(int lines);
 bool pce_call(Pce *p, uint16_t addr, uint8_t a, long max_instructions);
 /* Mix `frames` stereo 44.1 kHz samples of audio output into out[frames*2]. */
 void pce_audio_render(Pce *p, int16_t *out, int frames);
+/* CD audio from elsewhere (host setting, outside the machine state: custom music). As CD audio
+ * is mixed, the source is asked for `frames` stereo 44.1 kHz samples of audio track `track`,
+ * `offset` samples into it; the play under way runs from `start` to `end` (offsets in the
+ * same track; a repeating play goes back to `start` at `end`, a play once stops there). It
+ * fills out[frames * 2] and returns true, or returns false for the disc's own samples. Only the
+ * samples change: the play's position, end, repeats and fades are the machine's as ever.
+ * NULL: none. */
+typedef bool (*PceCddaSource)(void *ctx, int track, int64_t start, int64_t end, bool repeat, int64_t offset,
+                              int16_t *out, int frames);
+void pce_set_cdda_source(PceCddaSource fn, void *ctx);
 
 /* logical-address helpers through the current MPRs */
 uint8_t pce_read8(Pce *p, uint16_t addr);

@@ -45,6 +45,40 @@ What widescreen also takes care of:
 - GAME OVER: the frozen level and the continue screen are both 16:9.
 - Weapons hit enemies anywhere in the wider picture.
 
+## Custom music
+
+Your own recordings (remixes, covers, an arranged soundtrack) can play in place of the game's
+CD music. Put them in the `music` folder of the profile folder, next to `settings.ini`:
+`user/music` in portable mode, else `%APPDATA%\RondoRecomp\RondoRecomp\music` on Windows,
+`~/.local/share/RondoRecomp/RondoRecomp/music` on Linux and
+`~/Library/Application Support/RondoRecomp/RondoRecomp/music` on macOS. The game makes the
+folder. Name each file after the disc track it replaces: `track05.ogg`, `track09.mp3`,
+`track12.flac`, `track14.wav` (Ogg Vorbis, MP3, FLAC or WAV, any sample rate). A track with no
+file plays from the disc, and **Gameplay > Custom music** turns them all off.
+
+| Track | Plays |
+|---|---|
+| 3 | the intro before the title screen; its narration is part of the track |
+| 4 | the title screen, and the story scene before the Prologue |
+| 5 | Sound test No. 01, *Opposing Blood* (also the file select) |
+| 6 | No. 02, *Opus 13* |
+| 7 | the Prologue's carriage chase (not in the sound test) |
+| 8 | No. 03, *Requiem* (also the Prologue's town) |
+| 9-18 | No. 04 *Vampire Killer*, 05 *Cross a Fear*, 06 *Poison Mind*, 07 *Cemetery*, 08 *Beginning*, 09 *Slash*, 10 *Ghost Ship*, 11 *Den*, 12 *Phantasmic Hell*, 13 *Illusion Dance* |
+| 19-21 | not in the sound test |
+
+The log says which track starts (`[music] track 9: ...`), so you can find any other.
+
+- A file starts from its beginning whenever the game starts its track.
+- Where the game repeats a track, the file repeats too: from its loop start if it has one
+  (Ogg or FLAC comments `LOOPSTART` with `LOOPLENGTH` or `LOOPEND`, in samples, or a WAV's
+  sampler loop), else from its beginning.
+- Where the game plays a track once (the intro, the story scenes), the file stops when the
+  game stops the track. A shorter file ends in silence.
+- The game's fades fade it too. Save states and rewind pick it up at the same point in the track.
+- Only the CD music changes. The chip music the game plays itself (boss rooms, stage clear,
+  game over) and the voices stay as they are.
+
 ## Supported Platforms
 
 Currently Windows, Linux x86 (Steam Deck) and macOS (Apple silicon, macOS 15 or newer).
@@ -86,6 +120,7 @@ ISO/WAV/BIN tracks); everything derived from it goes to `work/`, which is git-ig
 - All effects (at the top of Video > Graphic enhancements): turns every graphic enhancement on or off at once
 - Night sky (Video > Graphic enhancements, off by default): the stars over Stage 5's docks twinkle faintly, and about once a minute a small shooting star crosses the sky (only the picture changes)
 - 16:9 widescreen, with level ends and menus filled in rather than black, and your own art beside the title and stage map
+- Custom music: your own recordings (Ogg, MP3, FLAC or WAV) in place of the CD music, track by track (see [Custom music](#custom-music))
 - Save stating
 - Cheats
 - A pause menu on the game's own pause screen (RUN / START): CONTINUE, SAVE & END (saves your progress without using a continue) and, with Maria unlocked, PLAYER CHANGE, in the game's own letters and heart cursor read from your disc
