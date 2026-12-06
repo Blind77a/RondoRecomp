@@ -11,7 +11,7 @@
 #include "video.h"
 
 enum { PAGE_MAIN, PAGE_VIDEO, PAGE_GAMEPLAY, PAGE_CHEATS, PAGE_CONTROLS, PAGE_START, PAGE_ACH, PAGE_UPDATE, PAGE_IMPROVE, PAGE_WIDE,
-       PAGE_COUNT };
+       PAGE_AUDIO, PAGE_COUNT };
 /* (a page's selected row is kept in Menu.sel: with more pages than it held, the last pages
  * wrote theirs over the status line, and their help lines showed as a lone "?") */
 _Static_assert(PAGE_COUNT <= (int)(sizeof ((Menu *)0)->sel / sizeof ((Menu *)0)->sel[0]), "Menu.sel holds every page");
@@ -60,6 +60,7 @@ static const Item MAIN_ITEMS[] = {
     {IT_ACTION, "Load state", MENU_LOAD_STATE, 0, NULL, 0, 0, 0},
     CHOICE("State slot", slot, SLOTS, 1, MENU_SETTINGS_CHANGED),
     {IT_PAGE, "Video", PAGE_VIDEO, 0, NULL, 0, 0, 0},
+    {IT_PAGE, "Audio", PAGE_AUDIO, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Gameplay", PAGE_GAMEPLAY, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Cheats", PAGE_CHEATS, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Controls", PAGE_CONTROLS, 0, NULL, 0, 0, 0},
@@ -75,6 +76,7 @@ static const Item START_ITEMS[] = {
     {IT_ACTION, "Load state", MENU_LOAD_STATE, 0, NULL, 0, 0, 0},
     CHOICE("State slot", slot, SLOTS, 1, MENU_SETTINGS_CHANGED),
     {IT_PAGE, "Video", PAGE_VIDEO, 0, NULL, 0, 0, 0},
+    {IT_PAGE, "Audio", PAGE_AUDIO, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Gameplay", PAGE_GAMEPLAY, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Cheats", PAGE_CHEATS, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Controls", PAGE_CONTROLS, 0, NULL, 0, 0, 0},
@@ -131,8 +133,6 @@ static const Item WIDE_ITEMS[] = {
 static const Item GAMEPLAY_ITEMS[] = {
     CHOICE("Skip cinematics", skip, SKIPS, 0, MENU_SETTINGS_CHANGED),
     TOGGLE("Rewind", rewind, MENU_SETTINGS_CHANGED),
-    CHOICE("Volume", volume, VOLUMES, 0, MENU_SETTINGS_CHANGED),
-    TOGGLE("Custom music", custom_music, MENU_SETTINGS_CHANGED),
     TOGGLE("Start screen at launch", start_screen, MENU_SETTINGS_CHANGED),
     TOGGLE("8-way whip and doves", eight_way, MENU_SETTINGS_CHANGED),
     TOGGLE("Limp whip", limp_whip, MENU_SETTINGS_CHANGED),
@@ -140,6 +140,13 @@ static const Item GAMEPLAY_ITEMS[] = {
     TOGGLE("Sticky stairs", sticky_stairs, MENU_SETTINGS_CHANGED),
     TOGGLE("Run", run, MENU_SETTINGS_CHANGED),
     TOGGLE("Discord status", discord, MENU_SETTINGS_CHANGED),
+    {IT_BACK, "Back", 0, 0, NULL, 0, 0, 0},
+};
+/* Audio: the volume, and custom music (music.h) with a way to its folder */
+static const Item AUDIO_ITEMS[] = {
+    CHOICE("Volume", volume, VOLUMES, 0, MENU_SETTINGS_CHANGED),
+    TOGGLE("Custom music", custom_music, MENU_SETTINGS_CHANGED),
+    {IT_ACTION, "Open music folder", MENU_OPEN_MUSIC, 0, NULL, 0, 0, 0},
     {IT_BACK, "Back", 0, 0, NULL, 0, 0, 0},
 };
 static const Item CHEAT_ITEMS[] = {
@@ -210,6 +217,7 @@ static const struct { const char *title; const Item *items; int n; int parent; }
     {"Updates", UPDATE_ITEMS, (int)(sizeof UPDATE_ITEMS / sizeof UPDATE_ITEMS[0]), PAGE_MAIN},
     {"Graphic enhancements", IMPROVE_ITEMS, (int)(sizeof IMPROVE_ITEMS / sizeof IMPROVE_ITEMS[0]), PAGE_VIDEO},
     {"Widescreen (experimental)", WIDE_ITEMS, (int)(sizeof WIDE_ITEMS / sizeof WIDE_ITEMS[0]), PAGE_VIDEO},
+    {"Audio", AUDIO_ITEMS, (int)(sizeof AUDIO_ITEMS / sizeof AUDIO_ITEMS[0]), PAGE_MAIN},
 };
 
 /* What the selected item does: the footer's help line. */
@@ -219,7 +227,8 @@ static const struct { const char *label, *help; } HELP[] = {
     {"Load state", "Continue from the save state in the slot below."},
     {"State slot", "Which of the nine save-state slots to use (F6 / F7 in the game)."},
     {"Video", "Fullscreen, smooth scrolling, 16:9 widescreen, the picture's shape, size, filter, screen effect."},
-    {"Gameplay", "Story scenes, rewind, volume, custom music, the start screen, Super Castlevania IV moves and Discord."},
+    {"Audio", "The volume, and your own recordings for the CD music."},
+    {"Gameplay", "Story scenes, rewind, the start screen, Super Castlevania IV moves and Discord."},
     {"Cheats", "Infinite health, hearts and lives; Maria."},
     {"Controls", "The buttons and keys: change any of them."},
     {"Setup (add a disc, rebuild)", "Open Setup to add the other language's disc or rebuild; this closes."},
@@ -258,7 +267,8 @@ static const struct { const char *label, *help; } HELP[] = {
     {"Rewind", "Hold the Rewind control (LT / R unless changed) to play the game backwards."},
     {"Reset controls", "Every button and key back to its default."},
     {"Volume", "Sound volume."},
-    {"Custom music", "Your own recordings for the CD music: music/track07.ogg (.mp3, .flac, .wav) in the profile folder."},
+    {"Custom music", "Your own recordings for the CD music: track07.ogg (.mp3, .flac, .wav) in the music folder."},
+    {"Open music folder", "Open the folder custom music goes in: trackNN.ogg, .mp3, .flac or .wav, NN the disc track."},
     {"Start screen at launch", "Off: " GAME_PROGRAM " goes straight into the game."},
     {"8-way whip and doves", "Attack with a direction held aims the whip (or Maria's doves); Sub-weapon throws."},
     {"Reduce slowdown", "Busy scenes (lots of enemies, scythes, blood) no longer slow down: the game gets extra CPU time."},

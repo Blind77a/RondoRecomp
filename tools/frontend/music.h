@@ -1,4 +1,4 @@
-/* Custom music (Gameplay > Custom music): recordings of the player's own in place of the
+/* Custom music (Audio > Custom music; Audio > Open music folder opens its folder): recordings of the player's own in place of the
  * disc's CD audio tracks (the stage music, the intro, the title, the story scenes). The files
  * are music/trackNN.ogg, .mp3, .flac or .wav in the profile folder (where settings.ini is), NN
  * the disc's track number (3-21; track07.ogg or track7.ogg); a track without one plays from
