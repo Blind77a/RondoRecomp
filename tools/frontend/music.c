@@ -469,7 +469,7 @@ int music_init(const char *dir)
     }
     if (M.count)
         fprintf(stderr, "[music] custom music: %d track%s in %s (%s)%s\n", M.count, M.count == 1 ? "" : "s", M.dir, list,
-                M.enabled ? "" : "; off in Gameplay > Custom music");
+                M.enabled ? "" : "; off in Audio > Custom music");
     else
         fprintf(stderr, "[music] custom music: none (music/trackNN.ogg, .mp3, .flac or .wav in the profile folder)\n");
     if (!M.attached) {

@@ -196,6 +196,7 @@ static bool have_rewind;
 static GameWatch gw;
 static char pref_dir[1024];
 static bool no_save_files;   /* test runs: fresh backup RAM, nothing written to bram.bin */
+static char music_dir[1100]; /* custom music's folder (music.h): the profile's music/ */
 static TitlePrompt prompt;   /* the title's PUSH RUN BUTTON! as this PC's button (pad set per frame) */
 static Moves moves;          /* the Gameplay page's 8-way whip and limp whip (moves.h) */
 static MoveOptions move_opts;   /* this frame's: off in hardcore mode and the tests */
@@ -713,9 +714,8 @@ int main(int argc, char **argv)
         }
     }
     bool test_mode = autotest || features_dir || autotest_start || test_ach || update_dir || setup_arg;
-    {   /* Gameplay > Custom music: the player's recordings in the profile's music folder (music.h;
+    {   /* Audio > Custom music: the player's recordings in the profile's music folder (music.h;
          * made empty so it can be found; not in the tests) */
-        char music_dir[1100];
         snprintf(music_dir, sizeof music_dir, "%smusic/", pref_dir);
         if (!test_mode) SDL_CreateDirectory(music_dir);
         music_init(music_dir);
@@ -1182,6 +1182,32 @@ int main(int argc, char **argv)
                 case MENU_UPDATE_INSTALL:
                     update_install(&menu);
                     break;
+                case MENU_OPEN_MUSIC: {   /* Audio > Open music folder: in the file manager */
+                    SDL_CreateDirectory(music_dir);
+                    char url[3400];
+                    size_t n = 0;
+#ifdef _WIN32
+                    /* (Windows opens the folder's own path in Explorer, a name in any language) */
+                    for (const char *c = music_dir; *c && n + 1 < sizeof url; c++) url[n++] = *c == '/' ? '\\' : *c;
+#else
+                    /* (elsewhere a file:// URL, each byte outside a URL's plain characters escaped) */
+                    n = (size_t)snprintf(url, sizeof url, "file://");
+                    for (const char *c = music_dir; *c && n + 4 < sizeof url; c++) {
+                        unsigned char ch = (unsigned char)*c;
+                        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
+                            strchr("-._~/", ch))
+                            url[n++] = (char)ch;
+                        else
+                            n += (size_t)snprintf(url + n, sizeof url - n, "%%%02X", ch);
+                    }
+#endif
+                    url[n] = 0;
+                    if (SDL_OpenURL(url))
+                        snprintf(menu.status, sizeof menu.status, "Opened the music folder: put trackNN.ogg, .mp3, .flac or .wav there.");
+                    else
+                        snprintf(menu.status, sizeof menu.status, "Cannot open it here. The music folder is %.100s", music_dir);
+                    break;
+                }
                 case MENU_UPDATE_PAGE: {
                     const UpdateInfo *ui;
                     update_state(&ui, NULL);

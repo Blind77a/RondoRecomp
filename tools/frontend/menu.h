@@ -30,6 +30,7 @@ typedef enum {
     MENU_UPDATE_CHECK,     /* Updates page: ask GitHub again */
     MENU_UPDATE_INSTALL,   /* ...download and install the newer version (Setup), then restart */
     MENU_UPDATE_PAGE,      /* ...the release's web page */
+    MENU_OPEN_MUSIC,       /* Audio page: open the custom music folder in the file manager */
 } MenuResult;
 
 typedef struct Menu {

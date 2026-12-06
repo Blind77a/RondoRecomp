@@ -54,7 +54,8 @@ CD music. Put them in the `music` folder of the profile folder, next to `setting
 `~/Library/Application Support/RondoRecomp/RondoRecomp/music` on macOS. The game makes the
 folder. Name each file after the disc track it replaces: `track05.ogg`, `track09.mp3`,
 `track12.flac`, `track14.wav` (Ogg Vorbis, MP3, FLAC or WAV, any sample rate). A track with no
-file plays from the disc, and **Gameplay > Custom music** turns them all off.
+file plays from the disc, and **Audio > Custom music** turns them all off. **Audio > Open music
+folder** opens the folder in your file manager.
 
 | Track | Plays |
 |---|---|

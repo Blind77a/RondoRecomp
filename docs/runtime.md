@@ -119,7 +119,7 @@ CD audio: CD_PLAY/CD_SEARCH positions are BCD MSF (`$40`), LBA (`$00`) or track 
 the low bits of the end-type byte select repeat (1) or play once. `pce_audio_render()` streams the
 WAV/BIN audio tracks at 44.1 kHz with fades.
 
-Custom music (`tools/frontend/music.c`, Gameplay > Custom music): `pce_set_cdda_source` lets the
+Custom music (`tools/frontend/music.c`, Audio > Custom music): `pce_set_cdda_source` lets the
 host supply a play's samples (track, the play's start and end, repeat, the offset asked for);
 the machine's own play (position, end, repeats, fades) runs as ever, so game timing, save
 states and RetroAchievements are unchanged. Rondo always plays whole tracks (CD_PLAY from a

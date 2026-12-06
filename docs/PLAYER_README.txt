@@ -282,15 +282,17 @@ Video      Fullscreen (uses the screen's own resolution, e.g. 4K)
              time you get there
              Night sky: Off (the default) or on: the stars over the docks twinkle
              faintly, and once in a while a small shooting star crosses the sky
+Audio      Volume: 0 to 10
+           Custom music (on by default): your own recordings in place of the CD
+           music, where you have put files for it (see Custom music below); off, every
+           track plays from the disc
+           Open music folder: opens the folder those files go in, in your file manager
 Gameplay   Skip cinematics: Press START, Automatically, or Never. During the logo and
            the intro (the story narration and opening before the title screen), START, A
            or X goes straight to the title screen, the way the game itself allows once it
            has shown them; Automatically goes there at once. Story scenes in the game have
            no skip of their own: START (or Automatically) runs them through fast instead
-           Rewind on/off, volume, Start screen at launch on/off
-           Custom music (on by default): your own recordings in place of the CD
-           music, where you have put files for it (see Custom music below); off, every
-           track plays from the disc
+           Rewind on/off, Start screen at launch on/off
            8-way whip and doves (off by default): hold a direction as you attack and
            Richter whips that way, as in Super Castlevania IV: up, up and ahead, and in
            the air down and down and ahead; Maria throws her doves the same way. Up and
@@ -403,7 +405,8 @@ from its beginning. Where the game plays a track once (the intro, the story scen
 file stops when the game stops the track; a shorter one ends in silence. The game's fades
 fade it too, and save states and rewind pick it up at the same point in the track. Only
 the CD music changes: the chip music the game plays itself (boss rooms, stage clear, game
-over) and the voices stay as they are. Gameplay > Custom music turns them all off.
+over) and the voices stay as they are. Audio > Custom music turns them all off, and Audio >
+Open music folder opens the folder.
 
 Portable mode
 -------------
