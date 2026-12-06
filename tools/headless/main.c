@@ -19,6 +19,7 @@
 #include "../frontend/wide.h"
 #include "../frontend/titleart.h"
 #include "../frontend/secret.h"
+#include "../frontend/subpix.h"
 #include "recomp/recomp.h"
 #include "../recomp/capture_script.h"
 #include "util/png.h"
@@ -176,6 +177,7 @@ int main(int argc, char **argv)
         return 2;
     }
     long frames = 600, shot_every = 60;
+    int smooth_k = 0;   /* --smooth-scroll K: screenshots K times as wide, Video > Smooth scrolling (subpix.h) */
     const char *out = "work/shots";
     bool log_bios = false, log_all = false;
     const char *bios_reset = NULL, *wav_path = NULL, *seeds_path = NULL, *misses_path = NULL;
@@ -234,6 +236,7 @@ int main(int argc, char **argv)
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atol(argv[++i]);
         else if (!strcmp(argv[i], "--shot-every") && i + 1 < argc) shot_every = atol(argv[++i]);
+        else if (!strcmp(argv[i], "--smooth-scroll") && i + 1 < argc) smooth_k = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--log-bios")) log_bios = true;
         else if (!strcmp(argv[i], "--log-bios-all")) log_bios = log_all = true;
@@ -492,12 +495,14 @@ int main(int argc, char **argv)
         if (secret_on) secret_frame(&pce, wide > 0);   /* (it needs widescreen, as in the game) */
         if (wide_off_at && f == wide_off_at) { wd.want = 0; wide_off(&wd, &pce); }
         wide_frame(&wd, &pce);
+        subpix_frame(&pce, smooth_k > 0);
         if (wide_edges && wd.shift != last_shift) {   /* --wide-edges: where the picture moves over */
             printf("wide shift %d at frame %ld\n", wd.shift, f);
             last_shift = wd.shift;
         }
         moves_before_frame(&moves, &pce, &move_opts, true);
         pce_run_frame(&pce);
+        subpix_after_frame(&pce);
         if (prompt_dev >= 0) prompt_after_frame(&tp, &pce);
         if (pause_menu_on) {
             if (!pause_menu_draw(&pm, &pce)) printf("pause menu: the game's letters not found on the disc\n");
@@ -649,6 +654,13 @@ int main(int argc, char **argv)
                 shot = ta;
                 shot_w = 256 + 2 * TITLEART_SIDE;
             }
+            if (smooth_k > 0 && shot != ta) {   /* --smooth-scroll: the picture as Smooth scrolling builds it */
+                static uint32_t sp[PCE_FB_MAX_W * SUBPIX_K_MAX * PCE_FB_MAX_H];
+                int k = smooth_k > SUBPIX_K_MAX ? SUBPIX_K_MAX : smooth_k;
+                subpix_compose(&pce, shot, 0, shot_w, pce.vdc.fb_h, PCE_FB_MAX_W, sp, PCE_FB_MAX_W * SUBPIX_K_MAX, k);
+                if (!png_write_argb(path, sp, shot_w * k, pce.vdc.fb_h, PCE_FB_MAX_W * SUBPIX_K_MAX))
+                    fprintf(stderr, "cannot write %s (does the directory exist?)\n", path);
+            } else
             if (!png_write_argb(path, shot, shot_w, pce.vdc.fb_h, PCE_FB_MAX_W))
                 fprintf(stderr, "cannot write %s (does the directory exist?)\n", path);
             HuC6280 *c = &pce.cpu;

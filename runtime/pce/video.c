@@ -298,6 +298,17 @@ const uint16_t *vdc_row_map_y(void) { return row_map_y; }
 static uint8_t sprite_px[PCE_FB_MAX_W * PCE_FB_MAX_H];
 const uint8_t *vdc_sprite_pixels(void) { return sprite_px; }
 static uint32_t behind_px[PCE_FB_MAX_W * PCE_FB_MAX_H];
+/* pixel notes and sprite tags (see video.h) */
+static bool notes_on;
+static uint8_t sprite_entry[PCE_FB_MAX_W * PCE_FB_MAX_H];
+static uint32_t bg_under[VDC_BG_PITCH * PCE_FB_MAX_H];
+static uint8_t line_entry[PCE_FB_MAX_W];   /* (render_sprites: the entry of each pixel it put) */
+static uint8_t tags_build[VDC_TAGS], tags_sent[VDC_TAGS], tags_shown[VDC_TAGS];
+void vdc_set_pixel_notes(bool on) { notes_on = on; }
+const uint8_t *vdc_sprite_entries(void) { return sprite_entry; }
+const uint32_t *vdc_bg_pixels(void) { return bg_under; }
+uint8_t *vdc_sprite_tags_building(void) { return tags_build; }
+const uint8_t *vdc_sprite_tags_shown(void) { return tags_shown; }
 const uint32_t *vdc_behind_pixels(void) { return behind_px; }
 static bool side_real;
 void vdc_set_side_real(bool on) { side_real = on; }
@@ -375,6 +386,7 @@ void vdc_vblank(Vdc *d)
     if (d->satb_pending || (dcr & 0x10)) {
         uint16_t src = d->reg[R_DVSSR];
         for (int i = 0; i < 256; i++) d->satb[i] = d->vram[(src + i) & 0x7FFF];
+        memcpy(tags_sent, tags_build, sizeof tags_sent);   /* (the host's tags go with it) */
         d->satb_pending = false;
         raise(d, VDC_ST_DS, (dcr & 0x01) != 0);
     }
@@ -511,6 +523,7 @@ static void render_sprites(Vdc *d, int y, int x0, int w, uint16_t *out)
     int count = 0;
     bool spr0_drawn[PCE_FB_MAX_W];
     memset(spr0_drawn, 0, sizeof spr0_drawn);
+    if (notes_on) memset(line_entry, VDC_ENTRY_NONE, (size_t)w);
     for (int i = 0; i < 64; i++) {
         const uint16_t *s = &d->satb[i * 4];
         int sy = (s[0] & 0x3FF) - 64;
@@ -565,7 +578,10 @@ static void render_sprites(Vdc *d, int y, int x0, int w, uint16_t *out)
             if (fade < 16 && FADE_DITHER[y & 3][(x + x0) & 3] >= fade) continue;
             if (i == 0) spr0_drawn[x] = true;
             else if (spr0_drawn[x]) raise(d, VDC_ST_CR, (d->reg[R_CR] & 0x01) != 0);
-            if (!out[x] && !hidden) out[x] = (uint16_t)(front | pal | col);
+            if (!out[x] && !hidden) {
+                out[x] = (uint16_t)(front | pal | col);
+                line_entry[x] = (uint8_t)i;
+            }
         }
     }
     /* the host's extra sprites (vdc_set_extra_sprites): behind the game's own, outside its
@@ -592,7 +608,10 @@ static void render_sprites(Vdc *d, int y, int x0, int w, uint16_t *out)
             int col = ((d->vram[a] >> bit) & 1) | ((d->vram[(a + 16) & 0x7FFF] >> bit) & 1) << 1 |
                       ((d->vram[(a + 32) & 0x7FFF] >> bit) & 1) << 2 |
                       ((d->vram[(a + 48) & 0x7FFF] >> bit) & 1) << 3;
-            if (col) out[x] = (uint16_t)(front | EXTRA_PX | pal | col);
+            if (col) {
+                out[x] = (uint16_t)(front | EXTRA_PX | pal | col);
+                line_entry[x] = VDC_ENTRY_EXTRA;
+            }
         }
     }
 }
@@ -607,6 +626,7 @@ void vdc_line_end(Vdc *d, const Vce *vce, int line)
         y = d->reg[R_BYR] & 0x1FF;
         d->first_line = false;
         if (fade_on) fade_begin(vce);
+        memcpy(tags_shown, tags_sent, sizeof tags_shown);   /* (this picture's sprite table's) */
     } else {
         y = (d->bg_y + 1) & 0x1FF;
     }
@@ -614,7 +634,7 @@ void vdc_line_end(Vdc *d, const Vce *vce, int line)
 
     if (row >= d->fb_h) return;
     int w = d->fb_w;
-    uint16_t bg[PCE_FB_MAX_W], sp[PCE_FB_MAX_W];
+    uint16_t bg[PCE_FB_MAX_W + 1], sp[PCE_FB_MAX_W];
     memset(bg, 0, sizeof bg);
     memset(sp, 0, sizeof sp);
     uint16_t cr = d->reg[R_CR];
@@ -629,7 +649,7 @@ void vdc_line_end(Vdc *d, const Vce *vce, int line)
     }
     row_scroll[row] = d->reg[R_BXR] & 0x3FF;
     row_map_y[row] = (uint16_t)y;
-    if (cr & 0x80) render_bg(d, y, x0, w, bg, row);
+    if (cr & 0x80) render_bg(d, y, x0, notes_on ? w + 1 : w, bg, row);   /* (notes: a column past the edge) */
     if (cr & 0x40) render_sprites(d, row, x0, w, sp);
     if (side_left && side_right && d->fb_wide && !side_real) {
         /* side tiles: no sprites beside the original 256 pixels (a game parks the ones it
@@ -665,6 +685,16 @@ void vdc_line_end(Vdc *d, const Vce *vce, int line)
         else if (bg[x]) dst[x] = pal[bg[x]];
         else dst[x] = back;
     }
+    uint8_t *ent = &sprite_entry[row * PCE_FB_MAX_W];
+    uint32_t *under = &bg_under[row * VDC_BG_PITCH];
+    if (notes_on) {   /* (pixel notes: each shown sprite pixel's entry, the background everywhere) */
+        if (!(cr & 0x40)) memset(line_entry, VDC_ENTRY_NONE, (size_t)w);
+        for (int x = 0; x < w; x++) {
+            ent[x] = spx[x] ? line_entry[x] : VDC_ENTRY_NONE;
+            under[x] = bg[x] ? pal[bg[x]] : back;
+        }
+        under[w] = bg[w] ? pal[bg[w]] : back;
+    }
     if (d->fb_wide) {
         /* beyond the room's walls (or the original 256 pixels on a clipped row): black
          * behind the sprites */
@@ -678,7 +708,12 @@ void vdc_line_end(Vdc *d, const Vce *vce, int line)
             uint16_t s = sp[x];
             spx[x] = s != 0;
             dst[x] = s ? pal[s & 0x1FF] : 0xFF000000u;
+            if (notes_on) {
+                ent[x] = spx[x] ? line_entry[x] : VDC_ENTRY_NONE;
+                under[x] = 0xFF000000u;
+            }
         }
+        if (notes_on && (w < c0 || w >= c1)) under[w] = 0xFF000000u;
         /* side fade: darker towards the picture's outer edges, black at them */
         if (side_fade) {
             int left = orig, right = w - (orig + 256);
