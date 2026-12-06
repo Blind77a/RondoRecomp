@@ -30,6 +30,7 @@
 #include "input.h"
 #include "locate.h"
 #include "menu.h"
+#include "music.h"
 #include "pce/pce.h"
 #include "pce/state.h"
 #include "recomp/recomp.h"
@@ -708,6 +709,14 @@ int main(int argc, char **argv)
         }
     }
     bool test_mode = autotest || features_dir || autotest_start || test_ach || update_dir || setup_arg;
+    {   /* Gameplay > Custom music: the player's recordings in the profile's music folder (music.h;
+         * made empty so it can be found; not in the tests) */
+        char music_dir[1100];
+        snprintf(music_dir, sizeof music_dir, "%smusic/", pref_dir);
+        if (!test_mode) SDL_CreateDirectory(music_dir);
+        music_init(music_dir);
+        music_enable(set.custom_music && !test_mode);
+    }
     if (test_mode) TLOG("audio driver: %s\n", SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "none");
     if (test_mode) {   /* fixed options; nothing is saved */
         settings_default(&set);
@@ -1431,6 +1440,7 @@ int main(int argc, char **argv)
             int n = (int)audio_frac;
             audio_frac -= n;
             if (!skipping) {
+                music_enable(set.custom_music && !test_mode);   /* (as the menu last set it) */
                 pce_audio_render(&pce, samples, n);
                 if (rewinding) memset(samples, 0, (size_t)n * 4);
                 else if (set.volume < 10)

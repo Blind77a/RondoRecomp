@@ -283,6 +283,9 @@ Gameplay   Skip cinematics: Press START, Automatically, or Never. During the log
            has shown them; Automatically goes there at once. Story scenes in the game have
            no skip of their own: START (or Automatically) runs them through fast instead
            Rewind on/off, volume, Start screen at launch on/off
+           Custom music (on by default): your own recordings in place of the CD
+           music, where you have put files for it (see Custom music below); off, every
+           track plays from the disc
            8-way whip and doves (off by default): hold a direction as you attack and
            Richter whips that way, as in Super Castlevania IV: up, up and ahead, and in
            the air down and down and ahead; Maria throws her doves the same way. Up and
@@ -366,6 +369,36 @@ files in ~/.local/share/RondoRecomp/RondoRecomp/).
 To keep a separate set (options, saves, states), set the environment variable
 RONDORECOMP_PROFILE to a folder before starting Setup or rondo.exe; your usual ones are
 left alone.
+
+Custom music
+------------
+Your own recordings (remixes, covers, an arranged soundtrack) can play in place of the
+game's CD music. Put them in the music folder next to settings.ini: user\music in
+portable mode, else %APPDATA%\RondoRecomp\RondoRecomp\music (on Linux
+~/.local/share/RondoRecomp/RondoRecomp/music, on macOS ~/Library/Application
+Support/RondoRecomp/RondoRecomp/music). Name each file after the disc track it replaces,
+track05.ogg, track09.mp3, track12.flac, track14.wav: Ogg Vorbis, MP3, FLAC or WAV, any
+sample rate. A track without a file plays from the disc.
+
+  Track 3      the intro before the title screen (its narration is part of the track)
+  Track 4      the title screen, and the story scene before the Prologue
+  Track 5      sound test No. 01 Opposing Blood (also the file select)
+  Track 6      No. 02 Opus 13
+  Track 7      the Prologue's carriage chase (not in the sound test)
+  Track 8      No. 03 Requiem (also the Prologue's town)
+  Tracks 9-18  No. 04 Vampire Killer, 05 Cross a Fear, 06 Poison Mind, 07 Cemetery,
+               08 Beginning, 09 Slash, 10 Ghost Ship, 11 Den, 12 Phantasmic Hell,
+               13 Illusion Dance
+  Tracks 19-21 not in the sound test
+
+A file starts from its beginning whenever the game starts its track. Where the game
+repeats a track the file repeats too, from its loop start if it has one (Ogg or FLAC
+comments LOOPSTART with LOOPLENGTH or LOOPEND, in samples, or a WAV's sampler loop), else
+from its beginning. Where the game plays a track once (the intro, the story scenes) the
+file stops when the game stops the track; a shorter one ends in silence. The game's fades
+fade it too, and save states and rewind pick it up at the same point in the track. Only
+the CD music changes: the chip music the game plays itself (boss rooms, stage clear, game
+over) and the voices stay as they are. Gameplay > Custom music turns them all off.
 
 Portable mode
 -------------
