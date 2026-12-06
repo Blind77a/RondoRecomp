@@ -18,6 +18,7 @@ typedef struct Settings {
     /* video */
     bool fullscreen;
     bool vsync;            /* show each frame on the screen's refresh (no tearing) */
+    bool smooth_scroll;    /* the scenery scrolled by fractions of a pixel (subpix.h; off by default) */
     bool widescreen;       /* 16:9: show more of the level on wide screens (wide.h; off by default) */
     bool wide_edges;       /* widescreen at a level's end: the picture moves over instead of
                             * showing black past its wall (wide.h; on by default) */

@@ -195,7 +195,34 @@ frontend knows about the game: main state, cheats, run), `prompt.c` (the title's
 Video: aspect 4:3 / square pixels / stretch, fit or whole multiples, filters Sharp (nearest
 upscale to a whole factor into a render target, then linear to the final size), Nearest and
 Smooth. On wide screens the sides show the picture blurred (downscaled to 16x14, scaled up
-linearly, dimmed). The window is high-DPI aware, so fullscreen renders at the display's
+linearly, dimmed).
+
+Smooth scrolling (`subpix.c`; Video > Smooth scrolling, off by default). The VDC scrolls by whole
+pixels; Rondo's scroll layers keep 8.8 places (fraction `$1E00 + layer`), and Richter walks at
+1.3125 px a frame with the camera holding him at screen X 128, so the scenery steps 1, 1, 2 px
+(a 20 Hz judder). The picture is built k times as wide (k = the screen pixels a game pixel takes,
+2 to 8), from the finished picture: each row's background moved left by the fraction of the
+layer whose X its band was drawn with (its BXR against the layers' X), each sprite by its
+object's layer's fraction; Richter's slots 0-4 and anything fixed to the screen (the camera
+follows him exactly; his whip goes with him) and the HUD's slots $54-$57 not at all. Objects
+keep their own whole-pixel steps (only the scrolling's fraction is added). To know which
+object each sprite is, the sprite builder is watched at dispatch points: 72:8000 (the
+building starts: the layers' places noted) and 72:8066 (an object drawn, X its slot; its
+entries start at $3F - zp $17), both checked against their code bytes. The renderer keeps
+per-pixel notes while it is on (`vdc_set_pixel_notes`: the sprite table entry each shown sprite
+pixel came from, the background under the sprites plus a column past the edge), and carries
+the host's tags along with the sprite table (`vdc_sprite_tags_building`, copied at the table's
+transfer in vblank, in effect from the next picture's first line), so they match the picture
+they are shown with. With widescreen's Level ends following the camera (the shift moving one
+way as far as the camera moves the other, seen between pictures), the level stands still on
+screen: the camera's fraction then goes to what the game's screen holds (Richter) instead.
+Checked with `rondo_headless --smooth-scroll 8` (pictures 8 times as wide): walking in
+Stage 0's town the ground moves 10, 11, 10, 11 / 8 px a frame where the original steps 8, 8,
+16; Richter's pixels stay exactly where the game draws them, a horse at the left moves with
+the ground to the 1/8 px; the sky at 3/8 speed glides at 4/8 px a frame instead of 0, 1, 0,
+1; with Level ends the ground stands still as in the original while Richter glides. Vertical
+scrolling is unchanged (whole pixels). The compositor takes about 0.3 ms a frame (340 x 225,
+k 8). The window is high-DPI aware, so fullscreen renders at the display's
 native resolution (e.g. 3840x2160). Frames are paced at 59.83 Hz by the frame timer
 (`rondo.log` counts frames that came over 1.5 frame times after the last, `frames late`,
 for telling the game's pacing from a recorder's). VSync
@@ -637,7 +664,8 @@ and limp whip, `moves.c`, II being Attack), `--prompt pad|keys` (the title's
 prompt as rondo.exe shows it), `--row-scroll A:B` (each frame's bands of rows by X scroll),
 `--write-watch ADDR,...` (which
 instruction changes those work-RAM bytes; interpreter), `--vram-watch LO:HI` (which
-instructions write that VRAM range), `--dump-mem FRAME:FILE` (all 256 banks + MPRs, for
+instructions write that VRAM range), `--smooth-scroll K` (screenshots as Smooth scrolling builds them, K times as wide),
+`--dump-mem FRAME:FILE` (all 256 banks + MPRs, for
 disassembly), `--dump-vram FRAME:FILE`, `--dump-adpcm FRAME:FILE` (the 64 KiB of ADPCM RAM), `--dump-sat FRAME` (sprite table), `--scroll-log FILE`
 (scroll registers mid-screen per frame). Button
 names for `--press` are lower case: `i`, `ii`, `select`, `run`, `up`, `down`, `left`, `right`.

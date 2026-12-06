@@ -232,6 +232,11 @@ states, choose the slot, reset, back to the start screen, quit, and:
 Video      Fullscreen (uses the screen's own resolution, e.g. 4K)
            VSync: on (the default), each frame is shown when the screen refreshes, so the
            picture never tears; off shows it at once
+           Smooth scrolling: Off (the default) or on. The PC Engine scrolls by whole
+           pixels, so while Richter walks the scenery steps 1, 1, 2 pixels and judders
+           on a sharp screen; on, it moves by fractions of a pixel and glides evenly
+           (enemies and items with it, Richter and the HUD where the game puts them).
+           Only the picture changes; scrolling up and down is still in whole pixels
            Widescreen (experimental): a page of its own with everything below up to
            Title art
            Widescreen: Off (4:3, the default) or 16:9, more of the level on each side;

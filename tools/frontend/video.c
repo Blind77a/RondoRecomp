@@ -9,13 +9,15 @@ bool video_init(Video *v, SDL_Renderer *ren)
 {
     SDL_zerop(v);
     v->ren = ren;
-    v->frame = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, PCE_FB_MAX_W, PCE_FB_MAX_H);
+    v->frame = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, PCE_FB_MAX_W * VIDEO_MAX_K,
+                                 PCE_FB_MAX_H);
     v->blur_a = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 64, 56);
     v->blur_b = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 16, 14);
     if (v->blur_a) SDL_SetTextureScaleMode(v->blur_a, SDL_SCALEMODE_LINEAR);
     if (v->blur_b) SDL_SetTextureScaleMode(v->blur_b, SDL_SCALEMODE_LINEAR);
     v->src_w = 256;
     v->src_h = 224;
+    v->src_k = 1;
     return v->frame != NULL;
 }
 
@@ -33,10 +35,18 @@ void video_free(Video *v)
 
 void video_upload(Video *v, const uint32_t *fb, int w, int h, int pitch, int wide)
 {
+    video_upload_k(v, fb, w, h, pitch, wide, 1);
+}
+
+void video_upload_k(Video *v, const uint32_t *fb, int w, int h, int pitch, int wide, int k)
+{
     if (w <= 0 || h <= 0) return;
-    SDL_Rect r = {0, 0, w, h};
+    if (k < 1) k = 1;
+    if (k > VIDEO_MAX_K) k = VIDEO_MAX_K;
+    SDL_Rect r = {0, 0, w * k, h};
     SDL_UpdateTexture(v->frame, &r, fb, pitch * 4);
     v->src_w = w;
+    v->src_k = k;
     v->src_h = h;
     v->src_wide = wide;
     v->src_wide_full = wide;   /* (main.c sets it to the grown-out width while growing) */
@@ -87,7 +97,13 @@ static SDL_Texture *sharp_copy(Video *v, float dw, float dh)
     int k = (int)ceilf(fmaxf(dw / (float)v->src_w, dh / (float)v->src_h));
     if (k < 1) k = 1;
     while (k > 1 && (v->src_w * k > 8192 || v->src_h * k > 8192)) k--;
-    int tw = v->src_w * k, th = v->src_h * k;
+    /* (Smooth scrolling's picture is src_k columns a game pixel already: across, only the
+     * whole factor still needed) */
+    int cols = v->src_w * v->src_k;
+    int kx = v->src_k > 1 ? (int)ceilf(dw / (float)cols) : k;
+    if (kx < 1) kx = 1;
+    while (kx > 1 && cols * kx > 8192) kx--;
+    int tw = cols * kx, th = v->src_h * k;
     if (!v->sharp || v->sharp_w != tw || v->sharp_h != th) {
         if (v->sharp) SDL_DestroyTexture(v->sharp);
         v->sharp = SDL_CreateTexture(v->ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, tw, th);
@@ -98,7 +114,7 @@ static SDL_Texture *sharp_copy(Video *v, float dw, float dh)
     }
     SDL_SetTextureScaleMode(v->frame, SDL_SCALEMODE_NEAREST);
     SDL_SetRenderTarget(v->ren, v->sharp);
-    SDL_FRect src = {0, 0, (float)v->src_w, (float)v->src_h};
+    SDL_FRect src = {0, 0, (float)(v->src_w * v->src_k), (float)v->src_h};
     SDL_RenderTexture(v->ren, v->frame, &src, NULL);
     SDL_SetRenderTarget(v->ren, NULL);
     return v->sharp;
@@ -116,7 +132,7 @@ static SDL_Texture *picture(Video *v, const Settings *s, float dw, float dh, SDL
         }
     }
     SDL_SetTextureScaleMode(v->frame, s->filter == FILTER_SMOOTH ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
-    *part = (SDL_FRect){0, 0, (float)v->src_w, (float)v->src_h};
+    *part = (SDL_FRect){0, 0, (float)(v->src_w * v->src_k), (float)v->src_h};
     return v->frame;
 }
 
@@ -344,7 +360,7 @@ static bool draw_effect(Video *v, const Settings *s, SDL_FRect dst)
             if (v->glow) SDL_SetTextureScaleMode(v->glow, SDL_SCALEMODE_LINEAR);
         }
         if (v->glow && v->blur_a) {
-            SDL_FRect src = {0, 0, (float)v->src_w, (float)v->src_h};
+            SDL_FRect src = {0, 0, (float)(v->src_w * v->src_k), (float)v->src_h};
             SDL_SetTextureScaleMode(v->frame, SDL_SCALEMODE_LINEAR);
             SDL_SetRenderTarget(ren, v->glow);
             SDL_RenderTexture(ren, v->frame, &src, NULL);
@@ -371,7 +387,8 @@ SDL_FRect video_draw(Video *v, const Settings *s)
     int ww, wh;
     SDL_GetRenderOutputSize(ren, &ww, &wh);
     SDL_FRect dst = place(v, s, ww, wh);
-    SDL_FRect src = {0, 0, (float)v->src_w, (float)v->src_h};
+    SDL_FRect src = {0, 0, (float)(v->src_w * v->src_k), (float)v->src_h};
+    v->shown_w = dst.w;
 
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
     SDL_RenderClear(ren);

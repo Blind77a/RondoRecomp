@@ -48,6 +48,7 @@
 #include "titleart.h"
 #include "title_art_data.h"
 #include "secret.h"
+#include "subpix.h"
 
 #define FRAME_RATE (7159090.0 / (455.0 * 263.0))   /* 59.826 Hz */
 #define AUDIO_RATE 44100
@@ -198,6 +199,7 @@ static TitlePrompt prompt;   /* the title's PUSH RUN BUTTON! as this PC's button
 static Moves moves;          /* the Gameplay page's 8-way whip and limp whip (moves.h) */
 static MoveOptions move_opts;   /* this frame's: off in hardcore mode and the tests */
 static Wide wide;            /* 16:9 widescreen (wide.h): decided before every frame */
+static bool smooth_on;       /* Video > Smooth scrolling (subpix.h), as the menu last set it */
 /* the player's art beside still screens (titleart.h): every *_sides.png in the profile folder
  * (title_sides.png, map_sides.png, ...), each recognised by its middle */
 #define MAX_ARTS 8
@@ -253,9 +255,11 @@ static void run_frame_as(bool live)
     /* (the easter egg needs widescreen: its fight is made for the wider picture) */
     if (live) secret_frame(&pce, !ach_hardcore() && wide.want > 0);
     wide_frame(&wide, &pce);
+    subpix_frame(&pce, smooth_on);
     prompt_before_frame(&prompt, &pce);
     moves_before_frame(&moves, &pce, &move_opts, live);
     pce_run_frame(&pce);
+    subpix_after_frame(&pce);
     prompt_after_frame(&prompt, &pce);
     moves_after_frame(&moves, &pce, &move_opts, live);
     secret_after_frame(&pce);
@@ -1441,6 +1445,7 @@ int main(int argc, char **argv)
         }
 
         /* video */
+        smooth_on = set.smooth_scroll && !test_mode;   /* (from the next frame) */
         {   /* widescreen grows out of the 4:3 picture instead of appearing at once (the Prologue
              * after its story scene, a scrolling room after a shaft): the columns shown each side
              * ease towards what the frame has, about 90% of the way in half a second; back
@@ -1503,7 +1508,24 @@ int main(int argc, char **argv)
                 video_upload(&video, ta, 256 + 2 * ta_ext, pce.vdc.fb_h, PCE_FB_MAX_W, ta_ext);
                 video.src_wide_full = ta_ext;
             } else {
-                video_upload(&video, fb + cut, pce.vdc.fb_w - 2 * cut, pce.vdc.fb_h, PCE_FB_MAX_W, have - cut);
+                int w = pce.vdc.fb_w - 2 * cut;
+                if (smooth_on) {
+                    /* Video > Smooth scrolling: the picture built k times as wide (subpix.h), k
+                     * the screen pixels a game pixel takes (2 to 8): a fraction of a pixel's
+                     * move shows as at least one screen pixel's */
+                    static uint32_t smooth[PCE_FB_MAX_W * SUBPIX_K_MAX * PCE_FB_MAX_H];
+                    static int smooth_k;
+                    int k = w > 0 ? ((int)video.shown_w + w - 1) / w : 2;
+                    k = k < 2 ? 2 : k > SUBPIX_K_MAX ? SUBPIX_K_MAX : k;
+                    if (ran_frame || k != smooth_k) {
+                        subpix_compose(&pce, fb + cut, cut, w, pce.vdc.fb_h, PCE_FB_MAX_W, smooth,
+                                       PCE_FB_MAX_W * SUBPIX_K_MAX, k);
+                        smooth_k = k;
+                    }
+                    video_upload_k(&video, smooth, w, pce.vdc.fb_h, PCE_FB_MAX_W * SUBPIX_K_MAX, have - cut, smooth_k);
+                } else {
+                    video_upload(&video, fb + cut, w, pce.vdc.fb_h, PCE_FB_MAX_W, have - cut);
+                }
                 video.src_wide_full = have;
             }
         }

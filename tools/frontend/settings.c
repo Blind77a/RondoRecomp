@@ -53,6 +53,7 @@ void settings_load(Settings *s, const char *path)
         int n = atoi(val);
         if (!strcmp(key, "fullscreen")) s->fullscreen = n != 0;
         else if (!strcmp(key, "vsync")) s->vsync = n != 0;
+        else if (!strcmp(key, "smooth_scroll")) s->smooth_scroll = n != 0;
         /* a key of its own: 0.x's "widescreen" / "experimental_widescreen" (up to 21:9) are
          * not read, so turning 16:9 on is always the player's choice */
         else if (!strcmp(key, "widescreen_16_9")) s->widescreen = n != 0;
@@ -117,7 +118,7 @@ bool settings_save(const Settings *s, const char *path)
     if (!f) return false;
     fprintf(f,
             "# Rondo Recomp options (also changed from the in-game menu: F1 / Back)\n"
-            "fullscreen = %d\nvsync = %d\nwidescreen_16_9 = %d\nwidescreen_edges = %d\nwidescreen_menus = %d\nwidescreen_room_sides = %d\nwidescreen_open_arenas = %d\nwidescreen_near_spawns = %d\nwidescreen_title_art = %d\naspect = %d\nscaling = %d\nfilter = %d\n"
+            "fullscreen = %d\nvsync = %d\nsmooth_scroll = %d\nwidescreen_16_9 = %d\nwidescreen_edges = %d\nwidescreen_menus = %d\nwidescreen_room_sides = %d\nwidescreen_open_arenas = %d\nwidescreen_near_spawns = %d\nwidescreen_title_art = %d\naspect = %d\nscaling = %d\nfilter = %d\n"
             "screen_effect = %d\neffect_strength = %d\nsides = %d\n"
             "torch_glow = %d\ncandle_glow = %d\nalcove_glow = %d\nmoon_glow = %d\nshield_shine = %d\nsail_sway = %d\nnight_sky = %d\n"
             "skip_cinematics = %d\nrewind = %d\nvolume = %d\nslot = %d\nstart_screen = %d\n"
@@ -125,7 +126,7 @@ bool settings_save(const Settings *s, const char *path)
             "cheat_health = %d\ncheat_hearts = %d\ncheat_lives = %d\n"
             "maria_unlocked = %d\nplay_maria = %d\n"
             "language = %d\ndisc_ja = %s\ndisc_en = %s\n",
-            s->fullscreen, s->vsync, s->widescreen, s->wide_edges, s->wide_menus, s->room_sides, s->open_arenas, s->near_spawns, s->title_art, s->aspect, s->scaling, s->filter, s->effect, s->effect_strength, s->sides,
+            s->fullscreen, s->vsync, s->smooth_scroll, s->widescreen, s->wide_edges, s->wide_menus, s->room_sides, s->open_arenas, s->near_spawns, s->title_art, s->aspect, s->scaling, s->filter, s->effect, s->effect_strength, s->sides,
             s->torch_glow, s->candle_glow, s->alcove_glow, s->moon_glow, s->shield_shine, s->sail_sway, s->night_sky,
             s->skip, s->rewind, s->volume, s->slot, s->start_screen,
             s->eight_way, s->limp_whip, s->reduce_slowdown, s->sticky_stairs, s->run, s->discord,

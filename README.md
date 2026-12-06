@@ -86,6 +86,7 @@ ISO/WAV/BIN tracks); everything derived from it goes to `work/`, which is git-ig
 - All effects (at the top of Video > Graphic enhancements): turns every graphic enhancement on or off at once
 - Night sky (Video > Graphic enhancements, off by default): the stars over Stage 5's docks twinkle faintly, and about once a minute a small shooting star crosses the sky (only the picture changes)
 - 16:9 widescreen, with level ends and menus filled in rather than black, and your own art beside the title and stage map
+- Smooth scrolling (Video page, off by default): the scenery scrolls by fractions of a pixel, so it glides evenly when Richter walks instead of stepping 1, 1, 2 pixels (the PC Engine can only scroll by whole pixels). Richter, the HUD and the game itself are unchanged; only the picture changes
 - Save stating
 - Cheats
 - A pause menu on the game's own pause screen (RUN / START): CONTINUE, SAVE & END (saves your progress without using a continue) and, with Maria unlocked, PLAYER CHANGE, in the game's own letters and heart cursor read from your disc
