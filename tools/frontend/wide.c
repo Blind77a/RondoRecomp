@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "game.h"
+#include "subpix.h"
 
 /* A change to the game: `len` bytes at physical bank:offset, applied only when the bytes
  * there are `orig` (so other code loaded into the same RAM is left alone). An `orig` of
@@ -1470,15 +1471,38 @@ static int picture_shift_to(Wide *w, const uint8_t *r, int cam, int left, int ri
  * was added is taken back first (the game leaves its place alone). */
 #define MOON_DX (-20)   /* (its lit edge down the middle of the glass) */
 #define MOON_DY (-32)
+#define MOON_X0 128     /* (where the game keeps it, all through the fight) */
+#define MOON_Y0 64
 static int moon_dx[OBJ_SLOTS], moon_dy[OBJ_SLOTS];
+/* A save state or rewind brings back the moon with the move it had then (in the game's RAM)
+ * but not moon_dx/dy (ours): moved again on top, it stood off the window. After such a jump
+ * (moon_jumped, from wide_frame: the frame count not the next one) the moon still where the
+ * game keeps it, or where it was moved from there (any move, any camera), is put back at its
+ * place by the camera now. */
+static bool moon_jumped;
+static uint64_t moon_frame = UINT64_MAX;
 static void moon_at_build(Pce *p)
 {
     uint8_t *r = p->wram;
     bool on = p->vdc.wide && game_state(p) == RONDO_PLAYING && r[AREA] == 0x2E && r[ROOM] == 0x05 && walk_lo >= 0;
     int cam = (r[CAM_PAGE] & 0x0F) << 8 | r[CAM_XL];
+    bool jumped = moon_jumped;
+    moon_jumped = false;
     for (int i = 0x10; i < OBJ_SLOTS; i++) {
+        subpix_with_camera(i, on && r[OBJ_KIND + i] == 0xA2);   /* (smooth scrolling: with the room) */
         if (r[OBJ_KIND + i] != 0xA2) { moon_dx[i] = moon_dy[i] = 0; continue; }
         int wx = on ? wrap(0x100 - cam) + MOON_DX : 0, wy = on ? MOON_DY : 0;
+        int y = (int16_t)(uint16_t)(r[OBJ_YL + i] | r[OBJ_YH + i] << 8);
+        if (jumped && r[AREA] == 0x2E && r[ROOM] == 0x05 && (y == MOON_Y0 || y == MOON_Y0 + MOON_DY)) {
+            int nx = (MOON_X0 + wx) & 0xFFFF, ny = (MOON_Y0 + wy) & 0xFFFF;
+            r[OBJ_XL + i] = (uint8_t)nx;
+            r[OBJ_XH + i] = (uint8_t)(nx >> 8);
+            r[OBJ_YL + i] = (uint8_t)ny;
+            r[OBJ_YH + i] = (uint8_t)(ny >> 8);
+            moon_dx[i] = wx;
+            moon_dy[i] = wy;
+            continue;
+        }
         if (wx == moon_dx[i] && wy == moon_dy[i]) continue;
         int nx = ((r[OBJ_XL + i] | r[OBJ_XH + i] << 8) - moon_dx[i] + wx) & 0xFFFF;
         int ny = ((r[OBJ_YL + i] | r[OBJ_YH + i] << 8) - moon_dy[i] + wy) & 0xFFFF;
@@ -3062,6 +3086,8 @@ static void shift_only(Wide *w, Pce *p)
 
 void wide_frame(Wide *w, Pce *p)
 {
+    if (p->frame != moon_frame + 1) moon_jumped = true;   /* (a save state or rewind: moon_at_build) */
+    moon_frame = p->frame;
     /* A frame can end with the CPU still in code of ours (a slow frame: the sprite builder,
      * 72:8000, running on through our pieces in bank $00 at $FA00-$FFFF, mapped at $E000).
      * Taking the changes out then (as a stage ends: leaving play) put the RTS filler back
