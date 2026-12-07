@@ -29,8 +29,9 @@ bottom of the menu.
   room mirrored at each side, fading to black, instead of black bars.
 - **Open arenas** (on by default): boss rooms that lock the camera to one screen but have no
   wall at their sides are played across the whole 16:9 picture, Richter free to walk to its
-  edges. So far: Stage 3's giant three-eyed skull, and Stage 1's wyvern (its backdrop held
-  still while it is fought, the clouds drifting on).
+  edges. So far: Stage 3's giant three-eyed skull, Stage 1's wyvern (its backdrop held
+  still while it is fought, the clouds drifting on), and Dracula, both parts (the sea, the
+  room coming back after the fight and the moon behind his window all held still).
 - **Wide menus** (on by default): the file select menus and the continue screen go
   widescreen too, their backgrounds carried on to the sides.
 - **Title art** (on by default): the title screen and the stage map widened with clouds of
@@ -52,6 +53,14 @@ What widescreen also takes care of:
 - Weapons hit enemies anywhere in the wider picture.
 - A room kept 4:3 beside an area hidden behind breakable blocks shows that area at its side,
   the blocks carried across it, until they break and the picture goes wide (Stage 1).
+- A door into a room the game hasn't drawn that far yet shows black past what it has drawn,
+  not the map's leftovers; a door whose room stands still while it opens shows both sides.
+- The chalice hall shows an overgrown wall of its own tiles on its left and the statue room
+  on its right, scrolling in with the door.
+- Dracula's throne room is centred on his throne as in 4:3, its blue wallpaper carried on
+  to the sides and fading to black; the sea dissolving back after the fight fills the whole
+  picture.
+- The ending: the credits' ride (its grass carried on, mirrored) and THE END are 16:9.
 
 ### Easter egg
 
