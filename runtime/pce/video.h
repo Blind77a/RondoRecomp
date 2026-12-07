@@ -161,6 +161,21 @@ enum { VDC_SIDE_LEFT = 1, VDC_SIDE_RIGHT = 2 };   /* (the sides, for the two bel
 /* side tiles: the sides (VDC_SIDE_LEFT | VDC_SIDE_RIGHT) where sprites are drawn after all */
 void vdc_set_side_sprites(int sides);
 void vdc_set_side_fade(int sides);
+/* the sides' background above row y_end (0: off) faded as a band: framebuffer X left of
+ * left_x and from right_x on, `width` px wide, dark at the wall, black at the outer edge */
+void vdc_set_side_band(int y_end, int left_x, int right_x, int width);
+/* ... and the right side's brightness on top of it (0..256), flat: scaled evenly, no band */
+void vdc_set_side_band_right(int mul, bool flat);
+/* the picture's first line drawn as its second (a game's raster split a line late: the
+ * line above it shows another part of the map) */
+void vdc_set_top_copy(bool on);
+/* the background moved by dx pixels on top of its scroll, on lines showing map Y map_lo up to
+ * map_hi and on lines scrolled to X `at` (-1: none) (a backdrop whose scroll ignores the
+ * camera, held still while the picture's shift moves the rest) */
+void vdc_set_bg_dx(int dx, int map_lo, int map_hi, int at);
+/* the side band (vdc_set_side_band) on lines showing map Y map_lo up to map_hi instead of the
+ * lines above y_end (map_hi <= map_lo: by y_end) */
+void vdc_set_side_band_map(int map_lo, int map_hi);
 /* Side flip (host-side, like the above): side tiles drawn mirrored left to right, which the
  * hardware cannot do; with the side tiles holding the room's columns in mirrored order, the
  * sides are the room's exact mirror image (widescreen's Room sides). */
@@ -200,6 +215,7 @@ const uint32_t *vdc_behind_pixels(void);
  * (64 rows), VDC_SIDE_NONE for the map's own. For scenery the game drew only as far as its
  * 4:3 picture ever shows, carried on in its own tiles (wide.c). NULL for none. */
 #define VDC_FILL_W 128
+#define VDC_FILL_FLIP 0x0800   /* a fill entry with this bit is drawn flipped (not a tile bit here) */
 void vdc_set_map_fill(const uint16_t *fill);
 /* the fill over the original 256 pixels too (an arena made walkable: its camera goes where the
  * 4:3 fight never takes it, and the scenery's undrawn columns came into those pixels) */
