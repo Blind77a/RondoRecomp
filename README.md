@@ -32,7 +32,8 @@ bottom of the menu.
   wall at their sides are played across the whole 16:9 picture, Richter free to walk to its
   edges. So far: Stage 3's giant three-eyed skull, Stage 1's wyvern (its backdrop held
   still while it is fought, the clouds drifting on), and Dracula, both parts (the sea, the
-  room coming back after the fight and the moon behind his window all held still).
+  room coming back after the fight and the moon behind his window all held still; his
+  teleports land where they do in 4:3, in the picture).
 - **Wide menus** (on by default): the file select menus and the continue screen go
   widescreen too, their backgrounds carried on to the sides.
 - **Title art** (on by default): the title screen and the stage map widened with clouds of

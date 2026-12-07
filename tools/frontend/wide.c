@@ -1491,6 +1491,28 @@ static void moon_at_build(Pce *p)
     }
 }
 
+/* Dracula's teleport (70:B2E3): his new place picked from a table of places on the 4:3 screen
+ * (70:B305: 32 to 224), only its low byte stored (70:B2EC), as the camera never moves in his
+ * room. Walked across the 16:9 picture it does: the place is then off by the camera's move
+ * from $100, and the high byte left from wherever he was (a move past the 4:3 screen's edge
+ * made it 1 or $FF: 256 px off, out of the picture). At the call that follows the store
+ * (405D, checked by its return address and the code before it) the place is put back on the
+ * room as the picture shows it. */
+static const uint8_t DRAC_TELEPORT[] = {0x9D, 0xC8, 0x2B, 0xA9, 0x76, 0x9D, 0xD0, 0x2C, 0xA0, 0x18, 0x20, 0x5D, 0x40};
+static void dracula_at_teleport(Pce *p)
+{
+    uint8_t *r = p->wram;
+    if (p->cpu.mpr[5] != 0x70 || !p->page[0x70] || memcmp(p->page[0x70] + 0x12EC, DRAC_TELEPORT, sizeof DRAC_TELEPORT))
+        return;
+    if (r[0x100 + ((p->cpu.s + 1) & 0xFF)] != 0xF8 || r[0x100 + ((p->cpu.s + 2) & 0xFF)] != 0xB2) return;
+    if (!p->vdc.wide || game_state(p) != RONDO_PLAYING || r[AREA] != 0x2E || r[ROOM] != 0x05 || walk_lo < 0) return;
+    int i = p->cpu.x, cam = (r[CAM_PAGE] & 0x0F) << 8 | r[CAM_XL];
+    if (i >= OBJ_SLOTS) return;
+    int nx = (r[OBJ_XL + i] + 0x100 - cam) & 0xFFFF;
+    r[OBJ_XL + i] = (uint8_t)nx;
+    r[OBJ_XH + i] = (uint8_t)(nx >> 8);
+}
+
 static void hud_at_build(Wide *w, Pce *p)
 {
     const uint8_t *r = p->wram;
@@ -1769,6 +1791,10 @@ static void on_entry(Pce *p, void *ctx)
         ghost_place(p);
         moon_at_build(p);
         hud_at_build(ctx, p);
+        return;
+    }
+    if (pc == 0x405D) {
+        dracula_at_teleport(p);
         return;
     }
     if (p->cpu.mpr[5] != 0x6F || !p->page[0x6F] || pc < 0xA000 || pc >= 0xC000) return;
