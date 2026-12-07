@@ -19,6 +19,8 @@ typedef struct Video {
     int src_w, src_h;
     int src_wide;                /* extra pixels on each side of a 256-pixel picture */
     int src_wide_full;           /* ... once it has grown out (main.c eases src_wide towards it) */
+    bool zoom;                   /* the 256 pixels in the middle shown filling the picture's place,
+                                  * top and bottom cut alike (Wide.zoom: the ending's scenes) */
     /* screen effects */
     SDL_Texture *fx;             /* the picture at its size on screen, with scanlines */
     int fx_w, fx_h;

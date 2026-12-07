@@ -1503,6 +1503,7 @@ int main(int argc, char **argv)
                 video_upload(&video, fb + cut, pce.vdc.fb_w - 2 * cut, pce.vdc.fb_h, PCE_FB_MAX_W, have - cut);
                 video.src_wide_full = have;
             }
+            video.zoom = wide.zoom && !art;
         }
         if (features_dir && !t_shots && pce.frame >= 17880) {
             /* screenshots: 16:9 window with each picture mode and screen effect, then the menu
