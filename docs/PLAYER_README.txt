@@ -2,8 +2,8 @@ RondoRecomp
 ===========
 
 Turns your own copy of Castlevania: Rondo of Blood (PC Engine Super CD-ROM2) into a
-native Windows or Linux program (the Steam Deck too). No game files are included: you
-provide your own disc image.
+native Windows, Linux (the Steam Deck too) or macOS program. No game files are included:
+you provide your own disc image.
 
 What you need
 -------------
@@ -56,6 +56,24 @@ replace it there.
 To add the other disc later, choose Setup on the game's start screen: the game closes and
 Setup's window opens in its place. In Gaming Mode there may be no file dialog for "Disc
 zip..." (Setup then says so): add discs in Desktop Mode.
+
+macOS
+-----
+The Mac download is RondoRecomp-<version>-macos-arm64.zip, which holds RondoRecomp.app. It
+needs a Mac with Apple silicon (M1 or newer) and macOS 15 Sequoia or newer.
+1. Unzip it (Safari does this for you) and move RondoRecomp.app to Applications.
+2. Open it. RondoRecomp is not notarized by Apple, so the first time macOS says it cannot
+   check it: click Done, open System Settings, Privacy & Security, scroll down to
+   "RondoRecomp was blocked..." and click Open Anyway (then Open, and your password).
+   You only do this once.
+3. Setup opens. Click "Disc zip..." and pick your zip (or the .cue or .chd file), or "Disc
+   folder..." for an unzipped image, and wait until it says Done. Click Play.
+From then on, opening RondoRecomp starts the game. Setup keeps the game it builds, and
+your disc's files, in ~/Library/Application Support/RondoRecomp/install; your settings and
+saves are in ~/Library/Application Support/RondoRecomp/RondoRecomp. To add the other disc
+later, choose Setup on the game's start screen. Updates replace RondoRecomp.app where it is,
+so keep it in Applications (an app opened straight from Downloads cannot be updated).
+The menu key F1 is Fn + F1 on most Mac keyboards; Esc opens the menu too.
 
 Virtual Console (Wii and Wii U)
 -------------------------------
@@ -203,9 +221,8 @@ The game's pause screen (RUN / START) shows CONTINUE and SAVE & END, in the game
 letters with its heart cursor (read from your disc). Up / Down choose, RUN or Jump confirms.
 CONTINUE (the default) carries on. SAVE & END saves your progress the way GAME OVER's SAVE
 & END does (cleared stages and the score total), without using a continue, and goes to the
-start screen.
-With Maria unlocked there is PLAYER CHANGE too, as on the GAME OVER screen: the other
-character, the stage started again from its start, your lives and score kept.
+start screen. With Maria unlocked there is PLAYER CHANGE too, as on the GAME OVER screen: the
+other character, the stage started again from its start, your lives and score kept.
 
 Menu
 ----
@@ -215,6 +232,11 @@ states, choose the slot, reset, back to the start screen, quit, and:
 Video      Fullscreen (uses the screen's own resolution, e.g. 4K)
            VSync: on (the default), each frame is shown when the screen refreshes, so the
            picture never tears; off shows it at once
+           Smooth scrolling: Off (the default) or on. The PC Engine scrolls by whole
+           pixels, so while Richter walks the scenery steps 1, 1, 2 pixels and judders
+           on a sharp screen; on, it moves by fractions of a pixel and glides evenly
+           (enemies and items with it, Richter and the HUD where the game puts them).
+           Only the picture changes; scrolling up and down is still in whole pixels
            Widescreen (experimental): a page of its own with everything below up to
            Title art
            Widescreen: Off (4:3, the default) or 16:9, more of the level on each side;
@@ -249,30 +271,35 @@ Video      Fullscreen (uses the screen's own resolution, e.g. 4K)
            Graphic enhancements: a page of graphics touch-ups (only the picture changes):
              All effects: On turns every one below on, Off turns them all off
              Torch glow: Off (the default) or on: the wall torches (Stage 3's dungeon)
-             light the bricks round them, their light flickering
+             light the bricks around them, their light flickering
              Candle glow: Off (the default) or on: the blue-flamed candles get a
              soft, flickering blue halo
              Alcove glow: Off (the default) or on: torches in the castle halls' lit
              alcoves make the alcove's red bricks flicker with their light
-             Moon glow: Off (the default) or on: a faint rim of light round the moon
-             Shield shine: Off (the default) or on: now and then a glint runs round the rim of
+             Moon glow: Off (the default) or on: a faint rim of light around the moon
+             Shield shine: Off (the default) or on: now and then a glint runs around the rim of
              one of the heraldic shields, picked at random (sometimes two)
              Sail sway: Off (the default) or on: the purple sails over the docks
              move in the wind, the long ones swaying, the short ones fluttering; on
-             Stage 5's ship the grey sails move too, in a style picked at random each
+             Stage 5's ship the gray sails move too, in a style picked at random each
              time you get there
              Night sky: Off (the default) or on: the stars over the docks twinkle
              faintly, and once in a while a small shooting star crosses the sky
            Smooth dithering: Off (the default) or on: the checkerboards and patterns of
-           dots the game mixes two colours with (the red sky behind the burning town) are
+           dots the game mixes two colors with (the red sky behind the burning town) are
            drawn as the smooth colour they stand for. Drawn texture (stone, wood, grass,
            outlines) is left as it is. Only the picture changes
+Audio      Volume: 0 to 10
+           Custom music (on by default): your own recordings in place of the CD
+           music, where you have put files for it (see Custom music below); off, every
+           track plays from the disc
+           Open music folder: opens the folder those files go in, in your file manager
 Gameplay   Skip cinematics: Press START, Automatically, or Never. During the logo and
            the intro (the story narration and opening before the title screen), START, A
            or X goes straight to the title screen, the way the game itself allows once it
            has shown them; Automatically goes there at once. Story scenes in the game have
            no skip of their own: START (or Automatically) runs them through fast instead
-           Rewind on/off, volume, Start screen at launch on/off
+           Rewind on/off, Start screen at launch on/off
            8-way whip and doves (off by default): hold a direction as you attack and
            Richter whips that way, as in Super Castlevania IV: up, up and ahead, and in
            the air down and down and ahead; Maria throws her doves the same way. Up and
@@ -281,14 +308,18 @@ Gameplay   Skip cinematics: Press START, Automatically, or Never. During the log
            from his hand; the d-pad swings it around (it still hurts what it touches) and
            letting go of Attack ends it. Ideas from Pizzano's Super Rondo of Blood hack,
            made anew for RondoRecomp (none of the hack is used)
-           Sticky stairs (off by default): a jump that comes down onto stairs lands on
-           them without holding Up (Up is held for you while you come down, unless you
-           attack or hold Down). Not in RetroAchievements hardcore mode
            Reduce slowdown (off by default): busy scenes (lots of enemies, Death's
            scythes) no longer slow down: the game gets extra CPU time each frame. Not in
            RetroAchievements hardcore mode
+           Sticky stairs (off by default): a jump that comes down onto stairs lands on
+           them without holding Up (Up is held for you while you come down, unless you
+           attack or hold Down; after a whip in the jump too, once the whip is put away).
+           Not in RetroAchievements hardcore mode
            Run (on by default): holding the Run control (LB / S) runs, as in Symphony of
            the Night (see Controls above); off, it does nothing
+           Discord status (on by default): while the Discord app runs on the same
+           computer, your Discord profile shows the stage you're in (or the title screen,
+           the start screen...), who you play as, and for how long. Off clears it at once
 RetroAchievements
            On / off, hardcore mode, your account (see RetroAchievements above)
 Cheats     Infinite health, infinite hearts (always 99), infinite lives. At a stage's end
@@ -320,12 +351,12 @@ at the level's wall), Video > Level ends: Picture moves over (the default) puts 
 extra width on the side the level goes on, so there is no black past the wall: the
 picture stays put until Richter has walked far enough for the camera to scroll, and
 enemies on that side come on and start moving further out, out of sight. Black shows
-the picture centred with black past the wall. Video > Wide menus (on by default) draws
+the picture centered with black past the wall. Video > Wide menus (on by default) draws
 the file select menus wide as well, their wavy background carried on to the sides (a
 page sliding over passes behind them); screens whose picture does not repeat (the title
 screen, story scenes) stay 4:3, except the title screen and the stage map: with Video >
 Title art (on by default) they are widened with clouds built into the game, holding only the
-sides, as the game's own colour numbers, and the screen's tile layout to recognise it by:
+sides, as the game's own color numbers, and the screen's tile layout to recognize it by:
 none of the game's picture. They appear with the screen from its first frame and fade and
 flash with it. Art of your own replaces them: files ending in _sides.png in your profile
 folder (where settings.ini is), such as title_sides.png and map_sides.png, made by a
@@ -352,6 +383,37 @@ files in ~/.local/share/RondoRecomp/RondoRecomp/).
 To keep a separate set (options, saves, states), set the environment variable
 RONDORECOMP_PROFILE to a folder before starting Setup or rondo.exe; your usual ones are
 left alone.
+
+Custom music
+------------
+Your own recordings (remixes, covers, an arranged soundtrack) can play in place of the
+game's CD music. Put them in the music folder next to settings.ini: user\music in
+portable mode, else %APPDATA%\RondoRecomp\RondoRecomp\music (on Linux
+~/.local/share/RondoRecomp/RondoRecomp/music, on macOS ~/Library/Application
+Support/RondoRecomp/RondoRecomp/music). Name each file after the disc track it replaces,
+track05.ogg, track09.mp3, track12.flac, track14.wav: Ogg Vorbis, MP3, FLAC or WAV, any
+sample rate. A track without a file plays from the disc.
+
+  Track 3      the intro before the title screen (its narration is part of the track)
+  Track 4      the title screen, and the story scene before the Prologue
+  Track 5      sound test No. 01 Opposing Blood (also the file select)
+  Track 6      No. 02 Opus 13
+  Track 7      the Prologue's carriage chase (not in the sound test)
+  Track 8      No. 03 Requiem (also the Prologue's town)
+  Tracks 9-18  No. 04 Vampire Killer, 05 Cross a Fear, 06 Poison Mind, 07 Cemetery,
+               08 Beginning, 09 Slash, 10 Ghost Ship, 11 Den, 12 Phantasmic Hell,
+               13 Illusion Dance
+  Tracks 19-21 not in the sound test
+
+A file starts from its beginning whenever the game starts its track. Where the game
+repeats a track the file repeats too, from its loop start if it has one (Ogg or FLAC
+comments LOOPSTART with LOOPLENGTH or LOOPEND, in samples, or a WAV's sampler loop), else
+from its beginning. Where the game plays a track once (the intro, the story scenes) the
+file stops when the game stops the track; a shorter one ends in silence. The game's fades
+fade it too, and save states and rewind pick it up at the same point in the track. Only
+the CD music changes: the chip music the game plays itself (boss rooms, stage clear, game
+over) and the voices stay as they are. Audio > Custom music turns them all off, and Audio >
+Open music folder opens the folder.
 
 Portable mode
 -------------
@@ -416,4 +478,5 @@ Status
 ------
 Work in progress. Music, sound effects and voices all play.
 
+RondoRecomp is under the MIT License: see LICENSE.txt.
 Third-party software: see THIRD_PARTY.txt.

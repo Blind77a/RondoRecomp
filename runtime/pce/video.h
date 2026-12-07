@@ -210,6 +210,28 @@ const uint8_t *vdc_sprite_pixels(void);
 /* ... and what is behind the background at each pixel: the colour of a sprite it hides there,
  * else the background colour (what would show if the background's pixel were taken away). */
 const uint32_t *vdc_behind_pixels(void);
+/* Pixel notes (host-side, like the above; smooth scrolling, tools/frontend/subpix.h), kept
+ * while vdc_set_pixel_notes is on, for each pixel of the last picture:
+ * - vdc_sprite_entries: the sprite table entry (0-63) a shown sprite pixel came from;
+ *   VDC_ENTRY_EXTRA a host sprite (vdc_set_extra_sprites), VDC_ENTRY_NONE no sprite.
+ *   PCE_FB_MAX_W a row.
+ * - vdc_bg_pixels: the background's colour there, sprites or not (the background colour where
+ *   it shows nothing, black beyond a widened room's walls), and one column past the picture's
+ *   right edge. VDC_BG_PITCH a row. */
+#define VDC_ENTRY_NONE 0xFF
+#define VDC_ENTRY_EXTRA 0xFE
+#define VDC_BG_PITCH (PCE_FB_MAX_W + 1)
+void vdc_set_pixel_notes(bool on);
+const uint8_t *vdc_sprite_entries(void);
+const uint32_t *vdc_bg_pixels(void);
+/* Sprite tags (host-side, like the above): VDC_TAGS bytes of the host's that go with the sprite
+ * table the game builds, as the hardware's table goes with the picture: the host writes them
+ * while the game builds the table in VRAM (vdc_sprite_tags_building); they are copied when the
+ * table is transferred to the VDC (at the vertical blank, as the table is) and are in effect
+ * from the next picture's first line (vdc_sprite_tags_shown: those of the last picture drawn). */
+#define VDC_TAGS 128
+uint8_t *vdc_sprite_tags_building(void);
+const uint8_t *vdc_sprite_tags_shown(void);
 /* Map fill (host-side, like the above): background map entries drawn instead of the map's
  * own beside the original 256 pixels, by map position: fill[row * VDC_FILL_W + column]
  * (64 rows), VDC_SIDE_NONE for the map's own. For scenery the game drew only as far as its

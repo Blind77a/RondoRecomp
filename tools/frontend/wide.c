@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "game.h"
+#include "subpix.h"
 
 /* A change to the game: `len` bytes at physical bank:offset, applied only when the bytes
  * there are `orig` (so other code loaded into the same RAM is left alone). An `orig` of
@@ -1470,15 +1471,38 @@ static int picture_shift_to(Wide *w, const uint8_t *r, int cam, int left, int ri
  * was added is taken back first (the game leaves its place alone). */
 #define MOON_DX (-20)   /* (its lit edge down the middle of the glass) */
 #define MOON_DY (-32)
+#define MOON_X0 128     /* (where the game keeps it, all through the fight) */
+#define MOON_Y0 64
 static int moon_dx[OBJ_SLOTS], moon_dy[OBJ_SLOTS];
+/* A save state or rewind brings back the moon with the move it had then (in the game's RAM)
+ * but not moon_dx/dy (ours): moved again on top, it stood off the window. After such a jump
+ * (moon_jumped, from wide_frame: the frame count not the next one) the moon still where the
+ * game keeps it, or where it was moved from there (any move, any camera), is put back at its
+ * place by the camera now. */
+static bool moon_jumped;
+static uint64_t moon_frame = UINT64_MAX;
 static void moon_at_build(Pce *p)
 {
     uint8_t *r = p->wram;
     bool on = p->vdc.wide && game_state(p) == RONDO_PLAYING && r[AREA] == 0x2E && r[ROOM] == 0x05 && walk_lo >= 0;
     int cam = (r[CAM_PAGE] & 0x0F) << 8 | r[CAM_XL];
+    bool jumped = moon_jumped;
+    moon_jumped = false;
     for (int i = 0x10; i < OBJ_SLOTS; i++) {
+        subpix_with_camera(i, on && r[OBJ_KIND + i] == 0xA2);   /* (smooth scrolling: with the room) */
         if (r[OBJ_KIND + i] != 0xA2) { moon_dx[i] = moon_dy[i] = 0; continue; }
         int wx = on ? wrap(0x100 - cam) + MOON_DX : 0, wy = on ? MOON_DY : 0;
+        int y = (int16_t)(uint16_t)(r[OBJ_YL + i] | r[OBJ_YH + i] << 8);
+        if (jumped && r[AREA] == 0x2E && r[ROOM] == 0x05 && (y == MOON_Y0 || y == MOON_Y0 + MOON_DY)) {
+            int nx = (MOON_X0 + wx) & 0xFFFF, ny = (MOON_Y0 + wy) & 0xFFFF;
+            r[OBJ_XL + i] = (uint8_t)nx;
+            r[OBJ_XH + i] = (uint8_t)(nx >> 8);
+            r[OBJ_YL + i] = (uint8_t)ny;
+            r[OBJ_YH + i] = (uint8_t)(ny >> 8);
+            moon_dx[i] = wx;
+            moon_dy[i] = wy;
+            continue;
+        }
         if (wx == moon_dx[i] && wy == moon_dy[i]) continue;
         int nx = ((r[OBJ_XL + i] | r[OBJ_XH + i] << 8) - moon_dx[i] + wx) & 0xFFFF;
         int ny = ((r[OBJ_YL + i] | r[OBJ_YH + i] << 8) - moon_dy[i] + wy) & 0xFFFF;
@@ -1489,6 +1513,28 @@ static void moon_at_build(Pce *p)
         moon_dx[i] = wx;
         moon_dy[i] = wy;
     }
+}
+
+/* Dracula's teleport (70:B2E3): his new place picked from a table of places on the 4:3 screen
+ * (70:B305: 32 to 224), only its low byte stored (70:B2EC), as the camera never moves in his
+ * room. Walked across the 16:9 picture it does: the place is then off by the camera's move
+ * from $100, and the high byte left from wherever he was (a move past the 4:3 screen's edge
+ * made it 1 or $FF: 256 px off, out of the picture). At the call that follows the store
+ * (405D, checked by its return address and the code before it) the place is put back on the
+ * room as the picture shows it. */
+static const uint8_t DRAC_TELEPORT[] = {0x9D, 0xC8, 0x2B, 0xA9, 0x76, 0x9D, 0xD0, 0x2C, 0xA0, 0x18, 0x20, 0x5D, 0x40};
+static void dracula_at_teleport(Pce *p)
+{
+    uint8_t *r = p->wram;
+    if (p->cpu.mpr[5] != 0x70 || !p->page[0x70] || memcmp(p->page[0x70] + 0x12EC, DRAC_TELEPORT, sizeof DRAC_TELEPORT))
+        return;
+    if (r[0x100 + ((p->cpu.s + 1) & 0xFF)] != 0xF8 || r[0x100 + ((p->cpu.s + 2) & 0xFF)] != 0xB2) return;
+    if (!p->vdc.wide || game_state(p) != RONDO_PLAYING || r[AREA] != 0x2E || r[ROOM] != 0x05 || walk_lo < 0) return;
+    int i = p->cpu.x, cam = (r[CAM_PAGE] & 0x0F) << 8 | r[CAM_XL];
+    if (i >= OBJ_SLOTS) return;
+    int nx = (r[OBJ_XL + i] + 0x100 - cam) & 0xFFFF;
+    r[OBJ_XL + i] = (uint8_t)nx;
+    r[OBJ_XH + i] = (uint8_t)(nx >> 8);
 }
 
 static void hud_at_build(Wide *w, Pce *p)
@@ -1769,6 +1815,10 @@ static void on_entry(Pce *p, void *ctx)
         ghost_place(p);
         moon_at_build(p);
         hud_at_build(ctx, p);
+        return;
+    }
+    if (pc == 0x405D) {
+        dracula_at_teleport(p);
         return;
     }
     if (p->cpu.mpr[5] != 0x6F || !p->page[0x6F] || pc < 0xA000 || pc >= 0xC000) return;
@@ -3036,6 +3086,8 @@ static void shift_only(Wide *w, Pce *p)
 
 void wide_frame(Wide *w, Pce *p)
 {
+    if (p->frame != moon_frame + 1) moon_jumped = true;   /* (a save state or rewind: moon_at_build) */
+    moon_frame = p->frame;
     /* A frame can end with the CPU still in code of ours (a slow frame: the sprite builder,
      * 72:8000, running on through our pieces in bank $00 at $FA00-$FFFF, mapped at $E000).
      * Taking the changes out then (as a stage ends: leaving play) put the RTS filler back

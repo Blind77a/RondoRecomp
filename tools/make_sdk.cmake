@@ -3,15 +3,18 @@
 #                            -I (relative to sdk/) and -D options for them
 #   sdk/src/rcheevos/...     RetroAchievements' client library (third_party/rcheevos)
 #   sdk/src/lzma/...         the LZMA SDK's LZMA decoder, for .chd images (third_party/lzma)
+#   sdk/src/audio/...        custom music's decoders: stb_vorbis, dr_mp3, dr_flac, dr_wav
+#                            (third_party/stb_vorbis, third_party/dr_libs)
 #   sdk/src/runtime/...      runtime sources and headers
 #   sdk/src/frontend/...     windowed frontend
 #   sdk/include/SDL3/        SDL3 headers
 #   sdk/lib/libSDL3.dll.a    SDL3 import library (Windows)
 #   sdk/lib/libSDL3.so.0     SDL3 itself (Linux): linked against and copied next to rondo
+#   sdk/lib/libSDL3.0.dylib  the same on macOS
 #   sdk/bin/*.dll            DLLs copied next to rondo.exe (Windows)
 #
 # cmake -DSRC=<repo> -DOUT=<sdk dir> -DSDL_INC=<dir containing SDL3/>
-#       -DSDL_LIB=<libSDL3.dll.a | libSDL3.so.0> -DSDL_BIN=<dir with SDL3.dll> -P tools/make_sdk.cmake
+#       -DSDL_LIB=<libSDL3.dll.a | libSDL3.so.0 | libSDL3.0.dylib> -DSDL_BIN=<dir with SDL3.dll> -P tools/make_sdk.cmake
 
 set(RUNTIME_SOURCES
   runtime/cpu/huc6280.c
@@ -34,11 +37,12 @@ set(FRONTEND_SOURCES
   tools/frontend/pausemenu.c
   tools/frontend/moves.c
   tools/frontend/secret.c
+  tools/frontend/torchglow.c
   tools/frontend/prompt.c
   tools/frontend/wide.c
   tools/frontend/dedither.c
-  tools/frontend/torchglow.c
   tools/frontend/titleart.c
+  tools/frontend/subpix.c
   tools/frontend/input.c
   tools/frontend/binds.c
   tools/frontend/menu.c
@@ -50,7 +54,10 @@ set(FRONTEND_SOURCES
   tools/frontend/achievements.c
   tools/frontend/update.c
   tools/frontend/child.c
-  tools/frontend/showcase.c)
+  tools/frontend/showcase.c
+  tools/frontend/discord.c
+  tools/frontend/music.c
+  tools/frontend/music_codecs.c)
 include("${SRC}/tools/rcheevos_sources.cmake")
 
 file(REMOVE_RECURSE "${OUT}")
@@ -65,6 +72,11 @@ file(COPY "${SRC}/third_party/rcheevos/include" "${SRC}/third_party/rcheevos/src
 # the LZMA SDK's LZMA decoder (.chd images, runtime/pce/chd.c)
 foreach(f LzmaDec.c LzmaDec.h 7zTypes.h Precomp.h Compiler.h)
   file(COPY "${SRC}/third_party/lzma/${f}" DESTINATION "${OUT}/src/lzma")
+endforeach()
+# custom music's decoders (tools/frontend/music_codecs.c)
+file(COPY "${SRC}/third_party/stb_vorbis/stb_vorbis.c" DESTINATION "${OUT}/src/audio")
+foreach(f dr_mp3.h dr_flac.h dr_wav.h)
+  file(COPY "${SRC}/third_party/dr_libs/${f}" DESTINATION "${OUT}/src/audio")
 endforeach()
 # the capture input script, used by rondo.exe --autotest-features
 file(COPY "${SRC}/tools/recomp/capture_script.h" DESTINATION "${OUT}/src/frontend")
@@ -81,6 +93,7 @@ endforeach()
 set(list "# compiled by Setup together with build/gen/*.c (-I paths are relative to sdk/)\n")
 string(APPEND list "-Isrc/rcheevos/include\n")
 string(APPEND list "-Isrc/lzma\n")
+string(APPEND list "-Isrc/audio\n")
 string(APPEND list "src/lzma/LzmaDec.c\n")
 foreach(d ${RCHEEVOS_DEFINES})
   string(APPEND list "-D${d}\n")

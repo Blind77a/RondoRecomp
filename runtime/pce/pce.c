@@ -354,31 +354,58 @@ static void run_until(Pce *p, uint64_t end)
 
 /* ---- audio ------------------------------------------------------------------- */
 
+static PceCddaSource cdda_source;
+static void *cdda_source_ctx;
+void pce_set_cdda_source(PceCddaSource fn, void *ctx)
+{
+    cdda_source = fn;
+    cdda_source_ctx = ctx;
+}
+
 static void cdda_mix(Pce *p, int16_t *out, int frames)
 {
     if (!p->cdda.playing) return;
     static uint8_t sector[2352];
+    static int16_t from[2 * 1024];   /* (cdda_source's samples) */
     int cached = -1;
-    for (int i = 0; i < frames; i++) {
+    const DiscTrack *t = cdda_source ? disc_track_at(&p->disc, p->cdda.start_lba) : NULL;
+    int64_t first = t ? (int64_t)t->lba * 588 : 0;   /* the track's first sample */
+    int i = 0;
+    while (i < frames) {
         if (p->cdda.pos >= (int64_t)p->cdda.end_lba * 588) {
             if (!p->cdda.repeat) { p->cdda.playing = false; return; }
             p->cdda.pos = (int64_t)p->cdda.start_lba * 588;
         }
-        int lba = (int)(p->cdda.pos / 588);
-        int idx = (int)(p->cdda.pos % 588);
-        if (lba != cached) {
-            if (!disc_read_audio(&p->disc, lba, 1, sector)) { p->cdda.playing = false; return; }
-            cached = lba;
-        }
-        int16_t l = (int16_t)(sector[idx * 4] | sector[idx * 4 + 1] << 8);
-        int16_t r = (int16_t)(sector[idx * 4 + 2] | sector[idx * 4 + 3] << 8);
-        out[i * 2] = (int16_t)(l * p->cdda.volume / 256);
-        out[i * 2 + 1] = (int16_t)(r * p->cdda.volume / 256);
-        p->cdda.pos++;
-        if (p->cdda.fade_step && (i & 63) == 0) {
-            p->cdda.volume += p->cdda.fade_step;
-            if (p->cdda.volume <= 0) { p->cdda.volume = 0; p->cdda.fade_step = 0; }
-            if (p->cdda.volume >= 256) { p->cdda.volume = 256; p->cdda.fade_step = 0; }
+        /* up to the play's end (where it repeats or stops) at a time */
+        int n = frames - i;
+        int64_t left = (int64_t)p->cdda.end_lba * 588 - p->cdda.pos;
+        if (n > left) n = (int)left;
+        if (n > 1024) n = 1024;
+        bool own = t && cdda_source(cdda_source_ctx, t->number, (int64_t)p->cdda.start_lba * 588 - first,
+                                    (int64_t)p->cdda.end_lba * 588 - first, p->cdda.repeat, p->cdda.pos - first, from, n);
+        for (int k = 0; k < n; k++, i++) {
+            int16_t l, r;
+            if (own) {
+                l = from[k * 2];
+                r = from[k * 2 + 1];
+            } else {
+                int lba = (int)(p->cdda.pos / 588);
+                int idx = (int)(p->cdda.pos % 588);
+                if (lba != cached) {
+                    if (!disc_read_audio(&p->disc, lba, 1, sector)) { p->cdda.playing = false; return; }
+                    cached = lba;
+                }
+                l = (int16_t)(sector[idx * 4] | sector[idx * 4 + 1] << 8);
+                r = (int16_t)(sector[idx * 4 + 2] | sector[idx * 4 + 3] << 8);
+            }
+            out[i * 2] = (int16_t)(l * p->cdda.volume / 256);
+            out[i * 2 + 1] = (int16_t)(r * p->cdda.volume / 256);
+            p->cdda.pos++;
+            if (p->cdda.fade_step && (i & 63) == 0) {
+                p->cdda.volume += p->cdda.fade_step;
+                if (p->cdda.volume <= 0) { p->cdda.volume = 0; p->cdda.fade_step = 0; }
+                if (p->cdda.volume >= 256) { p->cdda.volume = 256; p->cdda.fade_step = 0; }
+            }
         }
     }
 }

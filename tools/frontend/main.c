@@ -25,10 +25,12 @@
 
 #include "achievements.h"
 #include "capture_script.h"
+#include "discord.h"
 #include "game.h"
 #include "input.h"
 #include "locate.h"
 #include "menu.h"
+#include "music.h"
 #include "pce/pce.h"
 #include "pce/state.h"
 #include "recomp/recomp.h"
@@ -48,6 +50,7 @@
 #include "torchglow.h"
 #include "titleart.h"
 #include "title_art_data.h"
+#include "subpix.h"
 
 #define FRAME_RATE (7159090.0 / (455.0 * 263.0))   /* 59.826 Hz */
 #define AUDIO_RATE 44100
@@ -68,8 +71,8 @@ static void show_osd(const char *fmt, ...)
 
 /* A one-line notice on a plaque with pointed ends (theme.h): top center (clear of the HUD
  * on the left), or bottom right. */
-/* the CONTINUE / SAVE & END menu on the game's own pause screen (pausemenu.h); SAVE & END
- * is carried out at the top of the main loop */
+/* the CONTINUE / SAVE & END / PLAYER CHANGE menu on the game's own pause screen
+ * (pausemenu.h); SAVE & END is carried out at the top of the main loop */
 static PauseMenu pause_menu;
 static bool pause_font_ok = true;
 
@@ -82,6 +85,34 @@ static void draw_banner(SDL_Renderer *ren, const char *text, bool bottom_right)
     float x = bottom_right ? (float)ww - w - m : ((float)ww - w) * 0.5f, y = bottom_right ? (float)wh - h - m : m;
     th_plaque(ren, x, y, x + w, y + h, u, 1.0f);
     th_text(ren, TH_FONT_UI, px, x + w * 0.5f, y + h * 0.5f, TH_TEXT, text, 0.5f, 0.5f, track, TH_NONE);
+}
+
+/* ---- the Discord status ------------------------------------------------------------- */
+
+/* What the player's Discord profile says (discord.h): the start screen, the game's own
+ * screens, or the stage and who is playing it ("Paused" while the menu is open over it).
+ * Between areas, and on screens it doesn't know, it keeps what it said. */
+static void discord_presence(const Pce *p, const Menu *m, bool on)
+{
+    static char details[64], state[64];
+    char stage[32];
+    uint8_t s = game_state(p);
+    if (menu_on_start_screen(m)) {
+        snprintf(details, sizeof details, "Start screen");
+        state[0] = 0;
+    } else if (game_in_power_on(p) || s == RONDO_OPENING || s == RONDO_TITLE || s == RONDO_SAVE_MENU ||
+               s == RONDO_CINEMATIC) {
+        snprintf(details, sizeof details, "%s", game_in_power_on(p) ? "Intro"
+                                                : s == RONDO_SAVE_MENU ? "File select"
+                                                : s == RONDO_CINEMATIC ? "Story scene"
+                                                                       : "Title screen");
+        state[0] = 0;
+    } else if ((s == RONDO_PLAYING || s == RONDO_AREA_CHANGE) && game_stage(p, stage, sizeof stage)) {
+        snprintf(details, sizeof details, "%s", stage);
+        snprintf(state, sizeof state, "Playing as %s", p->wram[RONDO_CHARACTER] == 1 ? "Maria" : "Richter");
+    }
+    bool paused = m->open && !menu_on_start_screen(m) && state[0];
+    discord_set(on, details, paused ? "Paused" : state);
 }
 
 /* ---- choosing the disc image ------------------------------------------------------- */
@@ -166,10 +197,12 @@ static bool have_rewind;
 static GameWatch gw;
 static char pref_dir[1024];
 static bool no_save_files;   /* test runs: fresh backup RAM, nothing written to bram.bin */
+static char music_dir[1100]; /* custom music's folder (music.h): the profile's music/ */
 static TitlePrompt prompt;   /* the title's PUSH RUN BUTTON! as this PC's button (pad set per frame) */
 static Moves moves;          /* the Gameplay page's 8-way whip and limp whip (moves.h) */
 static MoveOptions move_opts;   /* this frame's: off in hardcore mode and the tests */
 static Wide wide;            /* 16:9 widescreen (wide.h): decided before every frame */
+static bool smooth_on;       /* Video > Smooth scrolling (subpix.h), as the menu last set it */
 /* the player's art beside still screens (titleart.h): every *_sides.png in the profile folder
  * (title_sides.png, map_sides.png, ...), each recognised by its middle */
 #define MAX_ARTS 8
@@ -225,9 +258,11 @@ static void run_frame_as(bool live)
     /* (the easter egg needs widescreen: its fight is made for the wider picture) */
     if (live) secret_frame(&pce, !ach_hardcore() && wide.want > 0);
     wide_frame(&wide, &pce);
+    subpix_frame(&pce, smooth_on);
     prompt_before_frame(&prompt, &pce);
     moves_before_frame(&moves, &pce, &move_opts, live);
     pce_run_frame(&pce);
+    subpix_after_frame(&pce);
     prompt_after_frame(&prompt, &pce);
     moves_after_frame(&moves, &pce, &move_opts, live);
     secret_after_frame(&pce);
@@ -371,7 +406,7 @@ static const char *setup_arg;   /* --autotest-setup: Setup's --autotest-play */
 static bool open_setup(char *status, size_t n)
 {
     char exe[1100];
-    snprintf(exe, sizeof exe, "%s" SETUP_PROGRAM, rondo_tools_dir());   /* programs.h: the AppImage's */
+    rondo_program(exe, sizeof exe, SETUP_PROGRAM);   /* programs.h: the AppImage's, the macOS app's */
     if (!SDL_GetPathInfo(exe, NULL)) {
         snprintf(status, n, SETUP_PROGRAM " is not next to " GAME_PROGRAM);
         return false;
@@ -437,8 +472,13 @@ static bool update_tick(Menu *m)
         else snprintf(m->upd[1], sizeof m->upd[1], "%s", line);
         snprintf(m->upd[3], sizeof m->upd[3], "Setup downloads it, puts it in place and rebuilds the game.");
         Uint64 secs = (SDL_GetTicks() - update_started) / 1000;
+#ifdef __APPLE__
+        snprintf(m->upd[4], sizeof m->upd[4], "The game restarts when it is done: %d:%02d so far.",
+                 (int)(secs / 60), (int)(secs % 60));
+#else
         snprintf(m->upd[4], sizeof m->upd[4], "The game restarts when it is done (a few minutes on a Steam Deck): %d:%02d so far.",
                  (int)(secs / 60), (int)(secs % 60));
+#endif
         if (r == RUN_INSTALLED) {
             snprintf(m->upd[1], sizeof m->upd[1], "Installed: restarting...");
             return true;
@@ -482,7 +522,7 @@ static void update_install(Menu *m)
         return;
     }
     char setup[1100], err[200];
-    snprintf(setup, sizeof setup, "%s" SETUP_CLI_PROGRAM, rondo_tools_dir());
+    rondo_program(setup, sizeof setup, SETUP_CLI_PROGRAM);
     if (!SDL_GetPathInfo(setup, NULL)) {
         snprintf(m->status, sizeof m->status, SETUP_CLI_PROGRAM " is not next to " GAME_PROGRAM ".");
         return;
@@ -675,6 +715,13 @@ int main(int argc, char **argv)
         }
     }
     bool test_mode = autotest || features_dir || autotest_start || test_ach || update_dir || setup_arg;
+    {   /* Audio > Custom music: the player's recordings in the profile's music folder (music.h;
+         * made empty so it can be found; not in the tests) */
+        snprintf(music_dir, sizeof music_dir, "%smusic/", pref_dir);
+        if (!test_mode) SDL_CreateDirectory(music_dir);
+        music_init(music_dir);
+        music_enable(set.custom_music && !test_mode);
+    }
     if (test_mode) TLOG("audio driver: %s\n", SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "none");
     if (test_mode) {   /* fixed options; nothing is saved */
         settings_default(&set);
@@ -792,6 +839,8 @@ int main(int argc, char **argv)
     }
     update_leftovers();
     if ((set.check_updates && !test_mode) || update_dir) update_check_start();
+    bool discord_on = !test_mode && !showcase;   /* (test runs leave the player's Discord alone) */
+    if (discord_on) discord_start();
     bool restart = false, told_update = false;
     int t_upd_phase = 0, t_upd_loops = 0;
     bool t_upd_shot = false;
@@ -970,7 +1019,7 @@ int main(int argc, char **argv)
                 SDL_PushEvent(&click);
             }
         }
-        /* Save & exit chosen on the game's pause screen (pausemenu.h) */
+        /* SAVE & END chosen on the game's pause screen (pausemenu.h) */
         if (pause_menu.want_exit) {
             pause_menu.want_exit = false;
             char perr[256];
@@ -1151,6 +1200,32 @@ int main(int argc, char **argv)
                 case MENU_UPDATE_INSTALL:
                     update_install(&menu);
                     break;
+                case MENU_OPEN_MUSIC: {   /* Audio > Open music folder: in the file manager */
+                    SDL_CreateDirectory(music_dir);
+                    char url[3400];
+                    size_t n = 0;
+#ifdef _WIN32
+                    /* (Windows opens the folder's own path in Explorer, a name in any language) */
+                    for (const char *c = music_dir; *c && n + 1 < sizeof url; c++) url[n++] = *c == '/' ? '\\' : *c;
+#else
+                    /* (elsewhere a file:// URL, each byte outside a URL's plain characters escaped) */
+                    n = (size_t)snprintf(url, sizeof url, "file://");
+                    for (const char *c = music_dir; *c && n + 4 < sizeof url; c++) {
+                        unsigned char ch = (unsigned char)*c;
+                        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
+                            strchr("-._~/", ch))
+                            url[n++] = (char)ch;
+                        else
+                            n += (size_t)snprintf(url + n, sizeof url - n, "%%%02X", ch);
+                    }
+#endif
+                    url[n] = 0;
+                    if (SDL_OpenURL(url))
+                        snprintf(menu.status, sizeof menu.status, "Opened the music folder: put trackNN.ogg, .mp3, .flac or .wav there.");
+                    else
+                        snprintf(menu.status, sizeof menu.status, "Cannot open it here. The music folder is %.100s", music_dir);
+                    break;
+                }
                 case MENU_UPDATE_PAGE: {
                     const UpdateInfo *ui;
                     update_state(&ui, NULL);
@@ -1249,6 +1324,7 @@ int main(int argc, char **argv)
             told_update = true;
             if (!menu_on_start_screen(&menu)) show_osd("%s (start screen)", menu.notice);
         }
+        if (discord_on) discord_presence(&pce, &menu, set.discord);
 
         prompt.pad = input_pad_last(&in);
         prompt.line = prompt.pad ? (set.bind_pad[ACT_PAUSE] == SDL_GAMEPAD_BUTTON_START ? "PUSH  START  BUTTON!"
@@ -1413,6 +1489,7 @@ int main(int argc, char **argv)
             int n = (int)audio_frac;
             audio_frac -= n;
             if (!skipping) {
+                music_enable(set.custom_music && !test_mode);   /* (as the menu last set it) */
                 pce_audio_render(&pce, samples, n);
                 if (rewinding) memset(samples, 0, (size_t)n * 4);
                 else if (set.volume < 10)
@@ -1423,6 +1500,7 @@ int main(int argc, char **argv)
         }
 
         /* video */
+        smooth_on = set.smooth_scroll && !test_mode;   /* (from the next frame) */
         {   /* widescreen grows out of the 4:3 picture instead of appearing at once (the Prologue
              * after its story scene, a scrolling room after a shaft): the columns shown each side
              * ease towards what the frame has, about 90% of the way in half a second; back
@@ -1450,8 +1528,9 @@ int main(int argc, char **argv)
                 }
                 fb = dd;
             }
-            /* Video > Improvements > Torch glow, Candle glow (torchglow.h; only the picture:
-             * kept in hardcore), worked out once a game frame like the above */
+            /* Video > Graphic enhancements (Torch glow, Candle glow, Alcove glow, Moon glow, Shield
+             * shine, Sail sway, Night sky: torchglow.h, only the picture, kept in hardcore; worked
+             * out once a game frame, over the whole picture, widescreen's sides too) */
             if ((set.torch_glow || set.candle_glow || set.alcove_glow || set.moon_glow || set.shield_shine || set.sail_sway || set.night_sky) && !test_mode) {
                 static uint32_t tg[PCE_FB_MAX_W * PCE_FB_MAX_H];
                 static uint64_t tg_frame = UINT64_MAX;
@@ -1500,7 +1579,24 @@ int main(int argc, char **argv)
                 video_upload(&video, ta, 256 + 2 * ta_ext, pce.vdc.fb_h, PCE_FB_MAX_W, ta_ext);
                 video.src_wide_full = ta_ext;
             } else {
-                video_upload(&video, fb + cut, pce.vdc.fb_w - 2 * cut, pce.vdc.fb_h, PCE_FB_MAX_W, have - cut);
+                int w = pce.vdc.fb_w - 2 * cut;
+                if (smooth_on) {
+                    /* Video > Smooth scrolling: the picture built k times as wide (subpix.h), k
+                     * the screen pixels a game pixel takes (2 to 8): a fraction of a pixel's
+                     * move shows as at least one screen pixel's */
+                    static uint32_t smooth[PCE_FB_MAX_W * SUBPIX_K_MAX * PCE_FB_MAX_H];
+                    static int smooth_k;
+                    int k = w > 0 ? ((int)video.shown_w + w - 1) / w : 2;
+                    k = k < 2 ? 2 : k > SUBPIX_K_MAX ? SUBPIX_K_MAX : k;
+                    if (ran_frame || k != smooth_k) {
+                        subpix_compose(&pce, fb + cut, cut, w, pce.vdc.fb_h, PCE_FB_MAX_W, smooth,
+                                       PCE_FB_MAX_W * SUBPIX_K_MAX, k);
+                        smooth_k = k;
+                    }
+                    video_upload_k(&video, smooth, w, pce.vdc.fb_h, PCE_FB_MAX_W * SUBPIX_K_MAX, have - cut, smooth_k);
+                } else {
+                    video_upload(&video, fb + cut, w, pce.vdc.fb_h, PCE_FB_MAX_W, have - cut);
+                }
                 video.src_wide_full = have;
             }
             video.zoom = wide.zoom && !art;
@@ -1742,7 +1838,7 @@ int main(int argc, char **argv)
             draw_banner(ren, osd_text, false);
         }
         if (pause_menu.active && !pause_font_ok && !menu.open)   /* (the game's letters not found on the disc) */
-            draw_banner(ren, pause_menu.sel ? "> SAVE & END" : "> CONTINUE", true);
+            draw_banner(ren, pause_menu.sel == 0 ? "> CONTINUE" : pause_menu.sel == 1 ? "> SAVE & END" : "> PLAYER CHANGE", true);
         if (!menu.open && !skipping && set.skip == SKIP_START &&
             (game_in_cinematic(&pce) || game_power_on_skippable(&pce))) {
             char skip_line[64];
@@ -1864,6 +1960,7 @@ int main(int argc, char **argv)
                 fprintf(lf, "frames late (over 1.5 frame times apart): %llu of %llu (%.1f%%), worst %.1f ms\n",
                         (unsigned long long)pace_late, (unsigned long long)pace_frames,
                         pace_frames ? 100.0 * (double)pace_late / (double)pace_frames : 0.0, (double)pace_worst / 1e6);
+                if (discord_on) fprintf(lf, "discord: %s\n", discord_status_text());
                 fclose(lf);
             }
         }
