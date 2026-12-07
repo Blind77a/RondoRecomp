@@ -17,6 +17,9 @@ typedef struct Video {
     int sharp_w, sharp_h;
     SDL_Texture *blur_a, *blur_b;
     int src_w, src_h;
+    int src_k;                   /* texture columns per game pixel (Smooth scrolling builds the
+                                  * picture k times as wide: subpix.h); 1 otherwise */
+    float shown_w;               /* the picture's width on the screen last drawn (video_draw) */
     int src_wide;                /* extra pixels on each side of a 256-pixel picture */
     int src_wide_full;           /* ... once it has grown out (main.c eases src_wide towards it) */
     bool zoom;                   /* the 256 pixels in the middle shown filling the picture's place,
@@ -37,6 +40,10 @@ bool video_init(Video *v, SDL_Renderer *ren);
 void video_free(Video *v);
 /* Upload a new picture (ARGB8888, pitch in pixels); `wide` = widescreen extension per side. */
 void video_upload(Video *v, const uint32_t *fb, int w, int h, int pitch, int wide);
+/* ... a picture of w game pixels a row built k times as wide (w * k columns; at most
+ * VIDEO_MAX_K): Smooth scrolling's (subpix.h). */
+#define VIDEO_MAX_K 8
+void video_upload_k(Video *v, const uint32_t *fb, int w, int h, int pitch, int wide, int k);
 /* Width / height of the screen area a 256-pixel-wide picture is shown in (4:3, or square
  * pixels), for working out how much widescreen fills the window. */
 double video_picture_aspect(const Video *v, const Settings *s);

@@ -119,6 +119,18 @@ CD audio: CD_PLAY/CD_SEARCH positions are BCD MSF (`$40`), LBA (`$00`) or track 
 the low bits of the end-type byte select repeat (1) or play once. `pce_audio_render()` streams the
 WAV/BIN audio tracks at 44.1 kHz with fades.
 
+Custom music (`tools/frontend/music.c`, Audio > Custom music): `pce_set_cdda_source` lets the
+host supply a play's samples (track, the play's start and end, repeat, the offset asked for);
+the machine's own play (position, end, repeats, fades) runs as ever, so game timing, save
+states and RetroAchievements are unchanged. Rondo always plays whole tracks (CD_PLAY from a
+track's start to its end, mode 1 repeat or 2 once), so a file replaces a track. The source
+follows the play: the offset going on, or back to the start at the end of a repeating play,
+continues the file (which loops by its own loop points); anything else (a new CD_PLAY, a state
+loaded, rewind) seeks it to the same time into the play. Decoders: stb_vorbis, dr_mp3 (with a
+seek table: a 5-minute 320 kbps file opens in about 6 ms), dr_flac, dr_wav; resampled to
+44.1 kHz by a 32-tap Kaiser-windowed sinc (256 phases, interpolated; cutoff 95% of the lower
+Nyquist). `rondo_headless --music DIR` plays them in a `--wav` recording.
+
 ## Save states and rewind (`runtime/pce/state.c`)
 
 - A snapshot is the whole emulated machine (`Pce`) with host-side fields zeroed: disc handles,
@@ -195,7 +207,34 @@ frontend knows about the game: main state, cheats, run), `prompt.c` (the title's
 Video: aspect 4:3 / square pixels / stretch, fit or whole multiples, filters Sharp (nearest
 upscale to a whole factor into a render target, then linear to the final size), Nearest and
 Smooth. On wide screens the sides show the picture blurred (downscaled to 16x14, scaled up
-linearly, dimmed). The window is high-DPI aware, so fullscreen renders at the display's
+linearly, dimmed).
+
+Smooth scrolling (`subpix.c`; Video > Smooth scrolling, off by default). The VDC scrolls by whole
+pixels; Rondo's scroll layers keep 8.8 places (fraction `$1E00 + layer`), and Richter walks at
+1.3125 px a frame with the camera holding him at screen X 128, so the scenery steps 1, 1, 2 px
+(a 20 Hz judder). The picture is built k times as wide (k = the screen pixels a game pixel takes,
+2 to 8), from the finished picture: each row's background moved left by the fraction of the
+layer whose X its band was drawn with (its BXR against the layers' X), each sprite by its
+object's layer's fraction; Richter's slots 0-4 and anything fixed to the screen (the camera
+follows him exactly; his whip goes with him) and the HUD's slots $54-$57 not at all. Objects
+keep their own whole-pixel steps (only the scrolling's fraction is added). To know which
+object each sprite is, the sprite builder is watched at dispatch points: 72:8000 (the
+building starts: the layers' places noted) and 72:8066 (an object drawn, X its slot; its
+entries start at $3F - zp $17), both checked against their code bytes. The renderer keeps
+per-pixel notes while it is on (`vdc_set_pixel_notes`: the sprite table entry each shown sprite
+pixel came from, the background under the sprites plus a column past the edge), and carries
+the host's tags along with the sprite table (`vdc_sprite_tags_building`, copied at the table's
+transfer in vblank, in effect from the next picture's first line), so they match the picture
+they are shown with. With widescreen's Level ends following the camera (the shift moving one
+way as far as the camera moves the other, seen between pictures), the level stands still on
+screen: the camera's fraction then goes to what the game's screen holds (Richter) instead.
+Checked with `rondo_headless --smooth-scroll 8` (pictures 8 times as wide): walking in
+Stage 0's town the ground moves 10, 11, 10, 11 / 8 px a frame where the original steps 8, 8,
+16; Richter's pixels stay exactly where the game draws them, a horse at the left moves with
+the ground to the 1/8 px; the sky at 3/8 speed glides at 4/8 px a frame instead of 0, 1, 0,
+1; with Level ends the ground stands still as in the original while Richter glides. Vertical
+scrolling is unchanged (whole pixels). The compositor takes about 0.3 ms a frame (340 x 225,
+k 8). The window is high-DPI aware, so fullscreen renders at the display's
 native resolution (e.g. 3840x2160). Frames are paced at 59.83 Hz by the frame timer
 (`rondo.log` counts frames that came over 1.5 frame times after the last, `frames late`,
 for telling the game's pacing from a recorder's). VSync
@@ -494,6 +533,21 @@ picture in the game's own letters, cut from those sprites' patterns in VRAM, wit
 and Y drawn in the same style in `prompt.c`. Its colours come from the palette as it is, so
 it fades with the title. No game graphics are kept in the source.
 
+The Discord status (`discord.c`, Gameplay page "Discord status", on by default): a thread
+talks to the Discord app on the same computer through its local IPC endpoint (the named
+pipe `\\.\pipe\discord-ipc-N` on Windows, the Unix socket `discord-ipc-N` in
+`$XDG_RUNTIME_DIR`, `$TMPDIR` or `/tmp`, with the Flatpak and Snap folders, on Linux) with
+Discord's own framing: a handshake with the application id, then `SET_ACTIVITY`. Nothing
+else goes out to the network, and without the app it looks again every 20 s. Each frame
+`main.c` says what it shows: the start screen, the intro, the title screen, the file menu,
+a story scene, or in play the stage (`game_stage`, from `$81`: docs/findings.md, "Stages")
+and "Playing as Richter / Maria" ("Paused" while the menu is open). A change goes out at
+most every 5 s (Discord takes 5 in 20 s); the elapsed time counts from the game's start.
+Turning it off clears it at once; closing the game clears it too. Test runs never start it.
+The picture is the application's Rich Presence art asset `icon`; `RONDO_DISCORD_APP_ID`
+names another application. `rondo.log` ends with how it went (`discord: shown on Discord
+(last: Stage 5 | Playing as Maria)`, `the Discord app isn't running on this computer`, ...).
+
 Start screen (`menu.c` page `PAGE_START`, the in-game menu's root swapped for one with Play
 at the top; the option pages return to whichever root opened them): shown when rondo.exe
 starts unless `--play` or the Start screen option is off. The game is loaded but does not
@@ -646,7 +700,8 @@ and limp whip, `moves.c`, II being Attack), `--prompt pad|keys` (the title's
 prompt as rondo.exe shows it), `--row-scroll A:B` (each frame's bands of rows by X scroll),
 `--write-watch ADDR,...` (which
 instruction changes those work-RAM bytes; interpreter), `--vram-watch LO:HI` (which
-instructions write that VRAM range), `--dump-mem FRAME:FILE` (all 256 banks + MPRs, for
+instructions write that VRAM range), `--smooth-scroll K` (screenshots as Smooth scrolling builds them, K times as wide),
+`--dump-mem FRAME:FILE` (all 256 banks + MPRs, for
 disassembly), `--dump-vram FRAME:FILE`, `--dump-adpcm FRAME:FILE` (the 64 KiB of ADPCM RAM), `--dump-sat FRAME` (sprite table), `--scroll-log FILE`
 (scroll registers mid-screen per frame). Button
 names for `--press` are lower case: `i`, `ii`, `select`, `run`, `up`, `down`, `left`, `right`.
@@ -673,6 +728,12 @@ menu all render and run; menu input works. `--wav FILE` records the audio output
   raised half a line later than the compare (`pce_run_frame`). Before this, compares stopped
   at the picture's end: the restore never ran, the next frame saved the blue palette, and
   Richter stayed a blue silhouette for the rest of the area.
+- **A blanked screen shows color `$100`, the border color, not the backdrop `$000`.** With
+  the background and sprites both off (VDC CR bits 7 and 6), the picture is `$100`, as in
+  Mednafen (ares shows `$000`). Rondo blanks the screen between rooms and scenes, sets the
+  next one's backdrop while blanked and waits about 7 to 13 frames before turning the picture
+  back on: with `$000` that showed as a red flash at Stage 0's doors and a purple one after
+  the intro's coffin scene (#20).
 - Rondo never uses the timer: its timer handler is a bare `RTI`. The System Card leaves the
   timer stopped after reset (checked by running the original reset code with `--bios-reset`).
 - Input arrives through the System Card's `EX_JOYSNS` variables (`$2228` held, `$222D` newly

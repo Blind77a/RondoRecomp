@@ -10,10 +10,10 @@
 #include "theme.h"
 #include "video.h"
 
-enum { PAGE_MAIN, PAGE_VIDEO, PAGE_GAMEPLAY, PAGE_CHEATS, PAGE_CONTROLS, PAGE_START, PAGE_ACH, PAGE_UPDATE, PAGE_WIDE, PAGE_IMPROVE, PAGE_COUNT };
-/* (a page's selected row is kept in Menu.sel: with more pages than it held, the Widescreen and
- * Graphic enhancements pages wrote theirs over the status line, and their help lines showed
- * as a lone "?") */
+enum { PAGE_MAIN, PAGE_VIDEO, PAGE_GAMEPLAY, PAGE_CHEATS, PAGE_CONTROLS, PAGE_START, PAGE_ACH, PAGE_UPDATE, PAGE_IMPROVE, PAGE_WIDE,
+       PAGE_AUDIO, PAGE_COUNT };
+/* (a page's selected row is kept in Menu.sel: with more pages than it held, the last pages
+ * wrote theirs over the status line, and their help lines showed as a lone "?") */
 _Static_assert(PAGE_COUNT <= (int)(sizeof ((Menu *)0)->sel / sizeof ((Menu *)0)->sel[0]), "Menu.sel holds every page");
 
 /* IT_EDIT: a text field (arg 0: the Settings string at field, n_choices its size; arg 1: the
@@ -60,6 +60,7 @@ static const Item MAIN_ITEMS[] = {
     {IT_ACTION, "Load state", MENU_LOAD_STATE, 0, NULL, 0, 0, 0},
     CHOICE("State slot", slot, SLOTS, 1, MENU_SETTINGS_CHANGED),
     {IT_PAGE, "Video", PAGE_VIDEO, 0, NULL, 0, 0, 0},
+    {IT_PAGE, "Audio", PAGE_AUDIO, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Gameplay", PAGE_GAMEPLAY, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Cheats", PAGE_CHEATS, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Controls", PAGE_CONTROLS, 0, NULL, 0, 0, 0},
@@ -75,6 +76,7 @@ static const Item START_ITEMS[] = {
     {IT_ACTION, "Load state", MENU_LOAD_STATE, 0, NULL, 0, 0, 0},
     CHOICE("State slot", slot, SLOTS, 1, MENU_SETTINGS_CHANGED),
     {IT_PAGE, "Video", PAGE_VIDEO, 0, NULL, 0, 0, 0},
+    {IT_PAGE, "Audio", PAGE_AUDIO, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Gameplay", PAGE_GAMEPLAY, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Cheats", PAGE_CHEATS, 0, NULL, 0, 0, 0},
     {IT_PAGE, "Controls", PAGE_CONTROLS, 0, NULL, 0, 0, 0},
@@ -86,8 +88,8 @@ static const Item START_ITEMS[] = {
 static const Item VIDEO_ITEMS[] = {
     TOGGLE("Fullscreen", fullscreen, MENU_VIDEO_CHANGED),
     TOGGLE("VSync", vsync, MENU_VIDEO_CHANGED),
+    TOGGLE("Smooth scrolling", smooth_scroll, MENU_SETTINGS_CHANGED),
     {IT_PAGE, "Widescreen (experimental)", PAGE_WIDE, 0, NULL, 0, 0, 0},
-    {IT_PAGE, "Graphic enhancements", PAGE_IMPROVE, 0, NULL, 0, 0, 0},
     CHOICE("Aspect ratio", aspect, ASPECTS, 0, MENU_SETTINGS_CHANGED),
     CHOICE("Size", scaling, SCALINGS, 0, MENU_SETTINGS_CHANGED),
     CHOICE("Filter", filter, FILTERS, 0, MENU_SETTINGS_CHANGED),
@@ -96,6 +98,7 @@ static const Item VIDEO_ITEMS[] = {
     CHOICE("Beside the picture", sides, SIDES, 0, MENU_SETTINGS_CHANGED),
     TOGGLE("Smooth fades", smooth_fades, MENU_SETTINGS_CHANGED),
     TOGGLE("Smooth dithering", smooth_dither, MENU_SETTINGS_CHANGED),
+    {IT_PAGE, "Graphic enhancements", PAGE_IMPROVE, 0, NULL, 0, 0, 0},
     {IT_BACK, "Back", 0, 0, NULL, 0, 0, 0},
 };
 /* Video > Graphic enhancements: the game's graphics touched up (picture only). "All effects" stands
@@ -132,13 +135,20 @@ static const Item WIDE_ITEMS[] = {
 static const Item GAMEPLAY_ITEMS[] = {
     CHOICE("Skip cinematics", skip, SKIPS, 0, MENU_SETTINGS_CHANGED),
     TOGGLE("Rewind", rewind, MENU_SETTINGS_CHANGED),
-    CHOICE("Volume", volume, VOLUMES, 0, MENU_SETTINGS_CHANGED),
     TOGGLE("Start screen at launch", start_screen, MENU_SETTINGS_CHANGED),
     TOGGLE("8-way whip and doves", eight_way, MENU_SETTINGS_CHANGED),
     TOGGLE("Limp whip", limp_whip, MENU_SETTINGS_CHANGED),
     TOGGLE("Sticky stairs", sticky_stairs, MENU_SETTINGS_CHANGED),
     TOGGLE("Reduce slowdown", reduce_slowdown, MENU_SETTINGS_CHANGED),
     TOGGLE("Run", run, MENU_SETTINGS_CHANGED),
+    TOGGLE("Discord status", discord, MENU_SETTINGS_CHANGED),
+    {IT_BACK, "Back", 0, 0, NULL, 0, 0, 0},
+};
+/* Audio: the volume, and custom music (music.h) with a way to its folder */
+static const Item AUDIO_ITEMS[] = {
+    CHOICE("Volume", volume, VOLUMES, 0, MENU_SETTINGS_CHANGED),
+    TOGGLE("Custom music", custom_music, MENU_SETTINGS_CHANGED),
+    {IT_ACTION, "Open music folder", MENU_OPEN_MUSIC, 0, NULL, 0, 0, 0},
     {IT_BACK, "Back", 0, 0, NULL, 0, 0, 0},
 };
 static const Item CHEAT_ITEMS[] = {
@@ -207,8 +217,9 @@ static const struct { const char *title; const Item *items; int n; int parent; }
     {"Main Menu", START_ITEMS, (int)(sizeof START_ITEMS / sizeof START_ITEMS[0]), -1},
     {"Achievements", ACH_ITEMS, (int)(sizeof ACH_ITEMS / sizeof ACH_ITEMS[0]), PAGE_MAIN},
     {"Updates", UPDATE_ITEMS, (int)(sizeof UPDATE_ITEMS / sizeof UPDATE_ITEMS[0]), PAGE_MAIN},
-    {"Widescreen (experimental)", WIDE_ITEMS, (int)(sizeof WIDE_ITEMS / sizeof WIDE_ITEMS[0]), PAGE_VIDEO},
     {"Graphic enhancements", IMPROVE_ITEMS, (int)(sizeof IMPROVE_ITEMS / sizeof IMPROVE_ITEMS[0]), PAGE_VIDEO},
+    {"Widescreen (experimental)", WIDE_ITEMS, (int)(sizeof WIDE_ITEMS / sizeof WIDE_ITEMS[0]), PAGE_VIDEO},
+    {"Audio", AUDIO_ITEMS, (int)(sizeof AUDIO_ITEMS / sizeof AUDIO_ITEMS[0]), PAGE_MAIN},
 };
 
 /* What the selected item does: the footer's help line. */
@@ -217,8 +228,9 @@ static const struct { const char *label, *help; } HELP[] = {
     {"Language", "The English patch (fan translation) or the Japanese original: each is its own disc."},
     {"Load state", "Continue from the save state in the slot below."},
     {"State slot", "Which of the nine save-state slots to use (F6 / F7 in the game)."},
-    {"Video", "Fullscreen, 16:9 widescreen, the picture's shape, size, filter, screen effect, smooth fades and dithering."},
-    {"Gameplay", "Story scenes, rewind, volume, the start screen and Super Castlevania IV moves."},
+    {"Video", "Fullscreen, smooth scrolling, 16:9 widescreen, the picture's shape, size, filter, screen effect, smooth fades and dithering."},
+    {"Audio", "The volume, and your own recordings for the CD music."},
+    {"Gameplay", "Story scenes, rewind, the start screen, Super Castlevania IV moves and Discord."},
     {"Cheats", "Infinite health, hearts and lives; Maria."},
     {"Controls", "The buttons and keys: change any of them."},
     {"Setup (add a disc, rebuild)", "Open Setup to add the other language's disc or rebuild; this closes."},
@@ -228,7 +240,17 @@ static const struct { const char *label, *help; } HELP[] = {
     {"Reset game", "Restart the game from power-on."},
     {"Start screen", "Leave the game for the start screen."},
     {"Fullscreen", "Use the whole screen at its own resolution (F11)."},
+    {"Graphic enhancements", "The game's graphics touched up. Only the picture changes: the game plays the same."},
+    {"All effects", "Every graphic enhancement below at once: On turns them all on, Off all off."},
+    {"Torch glow", "Wall torches light the bricks around them, their light flickering."},
+    {"Candle glow", "Blue-flamed candles glow with a soft, flickering blue halo."},
+    {"Moon glow", "A faint rim of light around the moon, in the sky around it only."},
+    {"Night sky", "The stars over the docks twinkle faintly, and once in a while a small shooting star crosses the sky."},
+    {"Sail sway", "Sails move in the wind: the docks' purple sails, and the ship's gray sails in a style picked at random each visit."},
+    {"Shield shine", "Now and then (3 to 7 s apart) a glint of light runs around the rim of one of the wall's heraldic shields, now and then two."},
+    {"Alcove glow", "Torches in the castle's lit alcoves make the alcove's red bricks flicker with their light."},
     {"VSync", "Show each frame when the screen refreshes: no tearing. Off: at once, maybe torn."},
+    {"Smooth scrolling", "The scenery scrolls by fractions of a pixel, so walking does not judder. Off: whole pixels, as on the console."},
     {"Spawn distance", "With widescreen: Far brings enemies in from beyond the wider picture; Near makes them where 4:3 does, the game's own timing."},
     {"Level ends", "With widescreen, at a level's start or end: the picture moves over so nothing past its wall shows, or black there."},
     {"Wide menus", "With widescreen, the file select menus drawn 16:9 too, their background carried on to the sides."},
@@ -238,15 +260,6 @@ static const struct { const char *label, *help; } HELP[] = {
     {"Room sides", "With widescreen, boss rooms and other one-screen rooms mirrored at the sides, fading to black."},
     {"Open arenas", "With widescreen, boss rooms with no wall at their sides played across the whole 16:9 picture (Stage 3's skull)."},
     {"Save & exit", "Save your progress as GAME OVER's SAVE & END does, then go to the start screen."},
-    {"Graphic enhancements", "The game's graphics touched up. Only the picture changes: the game plays the same."},
-    {"Torch glow", "Wall torches light the bricks round them, their light flickering."},
-    {"Candle glow", "Blue-flamed candles glow with a soft, flickering blue halo."},
-    {"All effects", "Every graphic enhancement below at once: On turns them all on, Off all off."},
-    {"Night sky", "The stars over the docks twinkle faintly, and once in a while a small shooting star crosses the sky."},
-    {"Sail sway", "Sails move in the wind: the docks' purple sails, and the ship's grey sails in a style picked at random each visit."},
-    {"Shield shine", "Now and then (3 to 7 s apart) a glint of light runs round the rim of one of the wall's heraldic shields, now and then two."},
-    {"Moon glow", "A faint rim of light round the moon, in the sky round it only."},
-    {"Alcove glow", "Torches in the castle's lit alcoves make the alcove's red bricks flicker with their light."},
     {"Widescreen (experimental)", "16:9 and its options: more of the level each side."},
     {"Widescreen", "16:9: more of the level each side. Experimental: some rooms stay 4:3; glitches possible."},
     {"Aspect ratio", "4:3 as on a TV, square pixels, or stretched to fill."},
@@ -259,12 +272,15 @@ static const struct { const char *label, *help; } HELP[] = {
     {"Rewind", "Hold the Rewind control (LT / R unless changed) to play the game backwards."},
     {"Reset controls", "Every button and key back to its default."},
     {"Volume", "Sound volume."},
+    {"Custom music", "Your own recordings for the CD music: track07.ogg (.mp3, .flac, .wav) in the music folder."},
+    {"Open music folder", "Open the folder custom music goes in: trackNN.ogg, .mp3, .flac or .wav, NN the disc track."},
     {"Start screen at launch", "Off: " GAME_PROGRAM " goes straight into the game."},
     {"8-way whip and doves", "Attack with a direction held aims the whip (or Maria's doves); Sub-weapon throws."},
-    {"Limp whip", "Keep Attack held after a whip: it hangs from Richter's hand and the d-pad swings it."},
     {"Reduce slowdown", "Busy scenes (lots of enemies, scythes, blood) no longer slow down: the game gets extra CPU time."},
+    {"Limp whip", "Keep Attack held after a whip: it hangs from Richter's hand and the d-pad swings it."},
     {"Sticky stairs", "Jumping onto stairs lands on them without holding Up."},
     {"Run", "Hold the Run control (LB / S unless changed) to run, as in Symphony of the Night."},
+    {"Discord status", "Your Discord profile shows the stage you're in (the Discord app must be running)."},
     {"Infinite health", "Health never goes down."},
     {"Infinite hearts", "Hearts stay at 99."},
     {"Infinite lives", "Lives never run out."},

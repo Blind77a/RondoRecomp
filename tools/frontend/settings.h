@@ -18,6 +18,7 @@ typedef struct Settings {
     /* video */
     bool fullscreen;
     bool vsync;            /* show each frame on the screen's refresh (no tearing) */
+    bool smooth_scroll;    /* the scenery scrolled by fractions of a pixel (subpix.h; off by default) */
     bool widescreen;       /* 16:9: show more of the level on wide screens (wide.h; off by default) */
     bool wide_edges;       /* widescreen at a level's end: the picture moves over instead of
                             * showing black past its wall (wide.h; on by default) */
@@ -46,12 +47,15 @@ typedef struct Settings {
     int skip;              /* SKIP_*: story cinematics */
     bool rewind;
     int volume;            /* 0-10 */
+    bool custom_music;     /* the player's own recordings in place of the CD music, where there are
+                            * files for it (music.h; on by default) */
     bool start_screen;     /* show the start screen before the game (rondo.exe --play skips it once) */
     bool eight_way;        /* Richter's whip and Maria's doves in 8 directions (moves.h) */
     bool limp_whip;        /* Richter's whip hangs while Attack is held (moves.h) */
     bool reduce_slowdown;  /* extra CPU time so busy scenes do not slow down (pce.h; off by default) */
     bool sticky_stairs;    /* jumps land on stairs without Up held (moves.h; off by default) */
     bool run;              /* the Run control (hold LB) runs, as in Symphony of the Night (game.h) */
+    bool discord;          /* the Discord app on this computer shows the stage on the player's profile (discord.h) */
     int slot;              /* save-state slot 1-9 */
     /* cheats */
     bool cheat_health, cheat_hearts, cheat_lives;

@@ -68,6 +68,7 @@ find "$OUT/sdk" -type d -exec chmod 755 {} + && find "$OUT/sdk" -type f -exec ch
 tar -xf "$S/$ZIG.tar.xz" -C "$P" && mv "$P/$ZIG" "$OUT/zig"
 [ "$("$OUT/zig/zig" version)" = "$ZIGV" ] || { echo "zig/ is not $ZIGV (RONDO_ZIG_VERSION in programs.h)"; exit 1; }
 install -m 644 docs/PLAYER_README.txt "$OUT/README.txt"
+install -m 644 LICENSE "$OUT/LICENSE.txt"
 strip "$OUT/rondo_setup" "$OUT/RondoRecomp Setup"
 
 {
@@ -93,8 +94,12 @@ strip "$OUT/rondo_setup" "$OUT/RondoRecomp Setup"
     echo "LZMA SDK 26.05 (7z and LZMA decoder: built into the Setup programs for .7z files, and its LZMA"
     echo "    decoder, sdk/src/lzma, into the game for .chd files): public domain, Igor Pavlov -"
     echo "    https://www.7-zip.org/sdk.html"
-    echo "stb_vorbis 1.22 (built into the Setup programs for Virtual Console audio): public domain"
-    echo "    (or MIT), Sean Barrett - https://github.com/nothings/stb"
+    echo "stb_vorbis 1.22 (built into the Setup programs for Virtual Console audio, and, sdk/src/audio,"
+    echo "    into the game for custom music in Ogg Vorbis): public domain (or MIT), Sean Barrett -"
+    echo "    https://github.com/nothings/stb"
+    echo "dr_mp3, dr_flac and dr_wav (sdk/src/audio, built into the game for custom music in MP3, FLAC"
+    echo "    and WAV; dr_mp3 is based on minimp3, CC0, lieff): public domain (or MIT-0), David Reid -"
+    echo "    https://github.com/mackron/dr_libs"
     echo "AppImage type2-runtime 20251108 (the start of the AppImage file, which mounts it): MIT,"
     echo "    the AppImage project - https://github.com/AppImage/type2-runtime; it includes"
     echo "    libfuse 3 (LGPL 2.1) and squashfuse (BSD), see that page"

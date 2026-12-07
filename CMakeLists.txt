@@ -40,8 +40,15 @@ if(NOT WIN32)
   target_link_libraries(pce PUBLIC m)   # pow, fmod (Windows has them in its C library)
 endif()
 
+# Custom music's decoders (tools/frontend/music_codecs.c: stb_vorbis, dr_mp3, dr_flac, dr_wav),
+# compiled with warnings off as they come
+set(MUSIC_SOURCES tools/frontend/music.c tools/frontend/music_codecs.c)
+set(MUSIC_INCLUDES third_party/stb_vorbis third_party/dr_libs)
+set_source_files_properties(tools/frontend/music_codecs.c PROPERTIES COMPILE_OPTIONS "-w")
+
 add_executable(rondo_headless tools/headless/main.c runtime/recomp/recomp_none.c tools/frontend/game.c tools/frontend/pausemenu.c tools/frontend/prompt.c
-  tools/frontend/moves.c tools/frontend/secret.c tools/frontend/wide.c tools/frontend/dedither.c tools/frontend/torchglow.c tools/frontend/titleart.c)
+  tools/frontend/moves.c tools/frontend/secret.c tools/frontend/torchglow.c tools/frontend/wide.c tools/frontend/dedither.c tools/frontend/titleart.c tools/frontend/subpix.c ${MUSIC_SOURCES})
+target_include_directories(rondo_headless PRIVATE ${MUSIC_INCLUDES})
 target_link_libraries(rondo_headless PRIVATE pce)
 
 # Code generator (developer front end; Setup links the same generator)
@@ -57,8 +64,9 @@ if(RONDO_GEN_DIR AND EXISTS "${RONDO_GEN_DIR}/table.c")
   add_library(rondogen STATIC ${RONDO_GEN_SOURCES})
   target_include_directories(rondogen PUBLIC runtime "${RONDO_GEN_DIR}")
   target_compile_options(rondogen PRIVATE -O1 -w)
-  add_executable(rondo_headless_rc tools/headless/main.c tools/frontend/game.c tools/frontend/pausemenu.c tools/frontend/prompt.c tools/frontend/moves.c tools/frontend/secret.c
-    tools/frontend/wide.c tools/frontend/dedither.c tools/frontend/torchglow.c tools/frontend/titleart.c)
+  add_executable(rondo_headless_rc tools/headless/main.c tools/frontend/game.c tools/frontend/pausemenu.c tools/frontend/prompt.c tools/frontend/moves.c
+    tools/frontend/secret.c tools/frontend/torchglow.c tools/frontend/wide.c tools/frontend/dedither.c tools/frontend/titleart.c tools/frontend/subpix.c ${MUSIC_SOURCES})
+  target_include_directories(rondo_headless_rc PRIVATE ${MUSIC_INCLUDES})
   target_link_libraries(rondo_headless_rc PRIVATE pce rondogen)
 endif()
 
@@ -77,11 +85,11 @@ if(SDL3_INCLUDE_DIR AND SDL3_LIBRARY)
   target_compile_definitions(rcheevos PUBLIC ${RCHEEVOS_DEFINES})
   target_compile_options(rcheevos PRIVATE -w)
 
-  add_executable(rondo WIN32 tools/frontend/main.c tools/frontend/locate.c tools/frontend/game.c tools/frontend/pausemenu.c tools/frontend/prompt.c tools/frontend/moves.c tools/frontend/secret.c
-    tools/frontend/wide.c tools/frontend/dedither.c tools/frontend/torchglow.c tools/frontend/titleart.c tools/frontend/input.c tools/frontend/binds.c tools/frontend/menu.c tools/frontend/settings.c tools/frontend/video.c tools/frontend/theme.c tools/frontend/ui_fonts.c
+  add_executable(rondo WIN32 tools/frontend/main.c tools/frontend/locate.c tools/frontend/game.c tools/frontend/pausemenu.c tools/frontend/prompt.c tools/frontend/moves.c
+    tools/frontend/secret.c tools/frontend/torchglow.c tools/frontend/wide.c tools/frontend/dedither.c tools/frontend/titleart.c tools/frontend/subpix.c tools/frontend/input.c tools/frontend/binds.c tools/frontend/menu.c tools/frontend/settings.c tools/frontend/video.c tools/frontend/theme.c tools/frontend/ui_fonts.c
     tools/frontend/http.c tools/frontend/achievements.c tools/frontend/update.c tools/frontend/child.c
-    tools/frontend/showcase.c runtime/recomp/recomp_none.c)
-  target_include_directories(rondo PRIVATE ${SDL3_INCLUDE_DIR} tools/recomp)
+    tools/frontend/showcase.c tools/frontend/discord.c ${MUSIC_SOURCES} runtime/recomp/recomp_none.c)
+  target_include_directories(rondo PRIVATE ${SDL3_INCLUDE_DIR} tools/recomp ${MUSIC_INCLUDES})
   target_link_libraries(rondo PRIVATE pce rcheevos ${SDL3_LIBRARY})
   if(WIN32)
     target_link_libraries(rondo PRIVATE winhttp)
@@ -97,6 +105,13 @@ if(SDL3_INCLUDE_DIR AND SDL3_LIBRARY)
       endif()
     endforeach()
     set(SDL3_SDK_LIB "${SDL3_LIBDIR}/libSDL3.dll.a")
+  elseif(APPLE)
+    # macOS: as on Linux, libSDL3.0.dylib next to the programs (@executable_path; in the app,
+    # Contents/Frameworks too: tools/mac/build.sh)
+    set(SDL3_SDK_LIB "${SDL3_LIBDIR}/libSDL3.0.dylib")
+    add_custom_command(TARGET rondo POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SDL3_SDK_LIB}" "$<TARGET_FILE_DIR:rondo>")
+    set_target_properties(rondo PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@executable_path")
   else()
     # Linux: the programs find libSDL3.so.0 next to themselves ($ORIGIN), as in the release
     # folder, so it is copied there (the file itself, not the symlink)
@@ -142,7 +157,10 @@ if(SDL3_INCLUDE_DIR AND SDL3_LIBRARY)
       target_link_libraries(rondo_setup_gui PRIVATE winhttp)
     endif()
     set_target_properties(rondo_setup_gui PROPERTIES OUTPUT_NAME "RondoRecomp Setup")
-    if(NOT WIN32)
+    if(APPLE)
+      set_target_properties(rondo_setup rondo_setup_gui PROPERTIES BUILD_WITH_INSTALL_RPATH ON
+        INSTALL_RPATH "@executable_path;@executable_path/../Frameworks")
+    elseif(NOT WIN32)
       set_target_properties(rondo_setup rondo_setup_gui PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "$ORIGIN")
     endif()
   else()

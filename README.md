@@ -2,6 +2,7 @@
 
 [![release](https://img.shields.io/github/v/release/gminustwo/RondoRecomp?filter=v%2A&sort=semver&display_name=tag&label=release&color=orange)](https://github.com/gminustwo/RondoRecomp/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/gminustwo/RondoRecomp/total?label=downloads&color=brightgreen)](https://github.com/gminustwo/RondoRecomp/releases)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/rengar)
 
 Static recompilation of *Castlevania: Rondo of Blood* (PC Engine Super CD-ROM²) into a native PC application.
 
@@ -144,9 +145,44 @@ top that turns all of its effects (Torch glow to Shield shine below) on or off a
 
 These change only the picture: the game plays the same, and save states are unaffected.
 
+## Custom music
+
+Your own recordings (remixes, covers, an arranged soundtrack) can play in place of the game's
+CD music. Put them in the `music` folder of the profile folder, next to `settings.ini`:
+`user/music` in portable mode, else `%APPDATA%\RondoRecomp\RondoRecomp\music` on Windows,
+`~/.local/share/RondoRecomp/RondoRecomp/music` on Linux and
+`~/Library/Application Support/RondoRecomp/RondoRecomp/music` on macOS. The game makes the
+folder. Name each file after the disc track it replaces: `track05.ogg`, `track09.mp3`,
+`track12.flac`, `track14.wav` (Ogg Vorbis, MP3, FLAC or WAV, any sample rate). A track with no
+file plays from the disc, and **Audio > Custom music** turns them all off. **Audio > Open music
+folder** opens the folder in your file manager.
+
+| Track | Plays |
+|---|---|
+| 3 | the intro before the title screen; its narration is part of the track |
+| 4 | the title screen, and the story scene before the Prologue |
+| 5 | Sound test No. 01, *Opposing Blood* (also the file select) |
+| 6 | No. 02, *Opus 13* |
+| 7 | the Prologue's carriage chase (not in the sound test) |
+| 8 | No. 03, *Requiem* (also the Prologue's town) |
+| 9-18 | No. 04 *Vampire Killer*, 05 *Cross a Fear*, 06 *Poison Mind*, 07 *Cemetery*, 08 *Beginning*, 09 *Slash*, 10 *Ghost Ship*, 11 *Den*, 12 *Phantasmic Hell*, 13 *Illusion Dance* |
+| 19-21 | not in the sound test |
+
+The log says which track starts (`[music] track 9: ...`), so you can find any other.
+
+- A file starts from its beginning whenever the game starts its track.
+- Where the game repeats a track, the file repeats too: from its loop start if it has one
+  (Ogg or FLAC comments `LOOPSTART` with `LOOPLENGTH` or `LOOPEND`, in samples, or a WAV's
+  sampler loop), else from its beginning.
+- Where the game plays a track once (the intro, the story scenes), the file stops when the
+  game stops the track. A shorter file ends in silence.
+- The game's fades fade it too. Save states and rewind pick it up at the same point in the track.
+- Only the CD music changes. The chip music the game plays itself (boss rooms, stage clear,
+  game over) and the voices stay as they are.
+
 ## Supported Platforms
 
-Currently Windows, Linux x86 (Steam Deck).
+Currently Windows, Linux x86 (Steam Deck) and macOS (Apple silicon, macOS 15 or newer).
 
 > If you want support for a different platform and want to contribute, please feel free to put in a pull request to add that support in.
 
@@ -178,11 +214,15 @@ ISO/WAV/BIN tracks); everything derived from it goes to `work/`, which is git-ig
 - Full suite of video options including filters and screen effects
 - 16:9 widescreen, with level ends and menus filled in rather than black, and your own art beside the title and stage map
 - Smooth fades and smooth dithering
+- Smooth scrolling (Video page, off by default): the scenery scrolls by fractions of a pixel, so it glides evenly when Richter walks instead of stepping 1, 1, 2 pixels (the PC Engine can only scroll by whole pixels). Richter, the HUD and the game itself are unchanged; only the picture changes
+- Custom music: your own recordings (Ogg, MP3, FLAC or WAV) in place of the CD music, track by track (see [Custom music](#custom-music))
 - Save stating
 - Cheats
+- A pause menu on the game's own pause screen (RUN / START): CONTINUE, SAVE & END (saves your progress without using a continue) and, with Maria unlocked, PLAYER CHANGE, in the game's own letters and heart cursor read from your disc
 - Super Castlevania IV moves (Gameplay page): 8-way whipping and dove throwing, and a limp whip, after Pizzano's Super Rondo of Blood hack (RondoRecomp's own version)
 - **Sticky stairs** (Gameplay page, off by default): jumps land on stairs without holding Up
 - RetroAchievements
+- Discord status: your Discord profile shows the stage you're in (Stage 0 to 7, the other routes' 2' to 5', the final stage), the title screen or the start screen, and for how long; Gameplay page turns it off. Only the Discord app on the same computer is talked to
 - Portable mode: tick Portable in Setup (or make a `user` folder next to `rondo.exe` or the AppImage) and options, saves and states are kept there
 - 4:3 screens (arcade cabinets): Setup's window always fits the screen and has a 4:3 layout (picked on a 4:3 screen, or with its "4:3 screen" checkbox or `--4:3`); the game's start screen and menus are laid out for 4:3 too
 
@@ -213,7 +253,7 @@ Findings so far: [docs/findings.md](docs/findings.md).
 - An in-game menu (F1 / Back): video modes for 4K, 16:9 and ultrawide screens (4:3 with
   blurred sides, square pixels, stretch, integer scaling, sharp filtering), a 16:9 widescreen
   option (off by default) that shows more of the level on each side (with the picture moving
-  over at level ends and the file select menus wide too), smooth fades and smooth dithering,
+  over at level ends and the file select menus wide too), smooth scrolling, smooth fades and smooth dithering,
   cinematic
   skipping, cheats (infinite health, hearts, lives), modern controller layout with
   sub-weapon / Item Crash / backflip buttons, rebindable controls (keys of your own to move, such
@@ -228,7 +268,9 @@ Findings so far: [docs/findings.md](docs/findings.md).
   records unlocks as softcore, doesn't keep leaderboard entries, and shows a "Warning: Unknown
   Emulator" notice when the game starts. The game then says "softcore only".
 - Windows and Linux (x86-64, glibc 2.35 or newer: the Steam Deck, Ubuntu 22.04, Debian 12,
-  Fedora 36, Arch and later).
+  Fedora 36, Arch and later), and macOS (Apple silicon, macOS 15 Sequoia or newer: an app
+  that builds the game in `~/Library/Application Support/RondoRecomp`; see
+  [docs/distribution.md](docs/distribution.md#macos)).
 - Setup takes the disc image zipped, as a 7z, unzipped or as a `.chd` (MAME's compressed CD
   format, which the game reads as it is: about half the space; see
   [docs/distribution.md](docs/distribution.md#chd)), or the Virtual Console releases:
@@ -261,3 +303,11 @@ non-Steam game. See [docs/PLAYER_README.txt](docs/PLAYER_README.txt) and
 - `tools/frontend/` windowed frontend (SDL3)
 - `docs/` notes
 - `work/` local output and test data (ignored)
+
+## License
+
+RondoRecomp's own code is under the [MIT License](LICENSE), so it can be ported to other
+platforms, forked and reused, as long as the copyright notice comes along. The license
+covers none of the game: players supply their own copy, and nothing from it is in this
+repository or the releases. The third-party code and fonts included keep their own licenses
+(`third_party/`, `tools/fonts/`, and `THIRD_PARTY.txt` in each release).
