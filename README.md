@@ -60,7 +60,10 @@ What widescreen also takes care of:
 - Dracula's throne room is centred on his throne as in 4:3, its blue wallpaper carried on
   to the sides and fading to black; the sea dissolving back after the fight fills the whole
   picture.
-- The ending: the credits' ride (its grass carried on, mirrored) and THE END are 16:9.
+- The ending: the fire, the credits' ride (its grass carried on, mirrored) and THE END are
+  16:9; the three pictures before the credits (the castle's tower, its front, Richter on the
+  cliff) are zoomed to fill the screen, scaled at the screen's own size so their pixels stay
+  even, every animation in them still playing.
 
 ### Easter egg
 

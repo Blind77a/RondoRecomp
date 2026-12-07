@@ -2394,14 +2394,18 @@ static int room_walled;   /* the sides room_sides carried on or laid out (not mi
  * rides past sky, mountains and forest that loop round the whole 512-pixel map, each band at
  * its own speed, over grass that stands still and fills only the map's first 256 pixels (its
  * other half blank). Shown wide: the map as it is, and the grass's blank half filled with the
- * grass mirrored at both of its edges (into hall_fill, by map position). True when it is. */
-static bool credits_fill(Pce *p)
+ * grass mirrored at both of its edges (into hall_fill, by map position). The scenes before
+ * it (the castle's tower, its front, Richter on the cliff as it falls) are pictures of 256
+ * pixels with nothing beside them: zoomed to fill the screen (Wide.zoom: by the host, at the
+ * screen's size, so their pixels stay even), the sprites and flashes in them with it. ENDING_* for what it is, or 0. */
+enum { ENDING_WIDE = 1, ENDING_ZOOM = 2 };
+static int credits_fill(Pce *p)
 {
     static const int map_w[4] = {32, 64, 128, 128};
     const Vdc *d = &p->vdc;
     const uint8_t *r = p->wram;
     int mw = map_w[(d->reg[9] >> 4) & 3], mh = (d->reg[9] & 0x40) ? 64 : 32;
-    if (game_state(p) != RONDO_SCENE || r[AREA] != 0x2E || r[ROOM] != 0x05 || mw != 64 || mh != 64) return false;
+    if (game_state(p) != RONDO_SCENE || r[AREA] != 0x2E || r[ROOM] != 0x05 || mw != 64 || mh != 64) return 0;
     int grass = 0, full = 0;
     for (int q = 0; q < 64 * VDC_FILL_W; q++) hall_fill[q] = VDC_SIDE_NONE;
     /* (the scene's rows, 0-31: the credits' names are written below them; the grass is the
@@ -2425,20 +2429,24 @@ static bool credits_fill(Pce *p)
         }
     }
     /* (the scene's own map: mountains and forest all across it, the grass's half) */
-    if (grass >= 4 && grass <= 12 && full >= 16) return true;
+    if (grass >= 4 && grass <= 12 && full >= 16) return ENDING_WIDE;
     /* ... and THE END after it (the credits faded out): its words in the first 256 pixels of
-     * a map blank all round them, shown wide as it is (blank beside them, as above them) */
-    if (full) return false;
+     * a map blank all round them, shown wide as it is (blank beside them, as above them); the
+     * scenes' pictures likewise in the first 256 pixels, but filling them (zoomed); and the
+     * black between them wide too, so the picture keeps its size */
+    /* (the fire before them: flames all across the map, shown wide as they are) */
+    if (full >= 20 && !grass) return ENDING_WIDE;
+    if (full) return 0;
     for (int q = 0; q < 64 * VDC_FILL_W; q++) hall_fill[q] = VDC_SIDE_NONE;   /* (no words mirrored) */
     uint16_t blank = d->vram[32];
     int words = 0;
     for (int row = 0; row < 32; row++)
         for (int c = 0; c < 64; c++) {
             uint16_t e = d->vram[row * mw + c];
-            if (e != blank && c >= 32) return false;
+            if (e != blank && c >= 32) return 0;
             words += e != blank;
         }
-    return words > 0;
+    return words >= 24 * 24 ? ENDING_ZOOM : ENDING_WIDE;
 }
 
 static bool room_sides(Pce *p, int sky)
@@ -3239,7 +3247,9 @@ void wide_frame(Wide *w, Pce *p)
     }
     vdc_set_side_real(menu && w->menu_moved < 4);
     /* the ending's credits: wide, the map as it is with the grass filled (credits_fill) */
-    bool credits = !show && !menu && !walls && want && credits_fill(p);
+    int ending = !show && !menu && !walls && want ? credits_fill(p) : 0;
+    bool credits = ending != 0;
+    w->zoom = ending == ENDING_ZOOM;
     if (!show && !menu && !walls && !credits) ext = 0;
 
     /* In a scene drawn wide over its looping scenery, a band of rows that stands still with
@@ -3257,7 +3267,7 @@ void wide_frame(Wide *w, Pce *p)
     const uint8_t *blank = vdc_row_bg_blank();
     const uint8_t *edge = vdc_row_bg_edge();
     int rows = p->vdc.fb_h < PCE_FB_MAX_H ? p->vdc.fb_h : PCE_FB_MAX_H;
-    bool clip_parked = ext && !scrolls && !menu && !walls && !arena, any_parked = false;
+    bool clip_parked = ext && !scrolls && !menu && !walls && !arena && !credits, any_parked = false;   /* (not the ending's: its still pictures are no parked bands) */
     for (int y = 0; y < PCE_FB_MAX_H; y++) {
         bool same = y < rows && rs[y] == w->row_x[y];
         w->row_still[y] = same ? (uint8_t)(w->row_still[y] < 255 ? w->row_still[y] + 1 : 255) : 0;
@@ -3767,6 +3777,7 @@ void wide_off(Wide *w, Pce *p)
     w->gen_r = w->gen_l = 0;
     vdc_set_wide_shift(0);
     vdc_set_bg_dx(0, 0, 0, -1);
+    w->zoom = false;
     vdc_set_side_band_map(0, 0);
     vdc_set_side_tiles(NULL, NULL);
     vdc_set_side_real(false);
